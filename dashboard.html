@@ -327,8 +327,8 @@ function DemandChart({id,allM,prevM,hour,setHour}){
    return html`<${Tip} key=${h} t=${[hh(h)+' · '+KL(h),'Demand '+(h>NOW?'~':'')+num(dem[i])+' · Places '+num(cap[i])+(pc&&pc[i]!==cap[i]?' → '+num(pc[i]):''),sh?'≈ '+num(sh)+' can\'t board (est.)':num(cap[i]-dem[i])+' free places']} follow=${true}>
     <rect x=${X(i)-(w-L-Rr)/36} y=${T} width=${(w-L-Rr)/18} height=${H-T-B} fill=${h===hour?'rgba(255,255,255,.04)':'transparent'} style=${{cursor:'pointer'}} onClick=${()=>setHour&&setHour(h)}/><//>`})}</svg>
   <${Box} sx=${{display:'flex',gap:2,flexWrap:'wrap',fontSize:11.5,color:C.mid,mt:.5}}>
-   <span><b style=${{color:C.ink}}>━</b> Demand, actual</span><span><b style=${{color:C.ink}}>┅</b> Demand, forecast</span><span><b style=${{color:'#555'}}>■</b> Forecast range</span><span><b style=${{color:'#8a8a8a'}}>━</b> Capacity, seats/h</span>
-   ${pc&&html`<span><b style=${{color:C.green}}>┅</b> Capacity after change</span>`}<span><b style=${{color:C.red}}>■</b> Seat shortage</span><//></div>`;}
+   <span><b style=${{color:C.ink}}>━</b> Demand, actual</span><span><b style=${{color:C.ink}}>┅</b> Demand, forecast</span><span><b style=${{color:'#555'}}>■</b> Forecast range</span><span><b style=${{color:'#8a8a8a'}}>━</b> Capacity, places/h</span>
+   ${pc&&html`<span><b style=${{color:C.green}}>┅</b> Capacity after change</span>`}<span><b style=${{color:C.red}}>■</b> Left behind</span><//></div>`;}
 
 /* ---------- map ---------- */
 const RIVERD='M'+RIVER.map(ll=>P(ll).map(v=>v.toFixed(1)).join(' ')).join('L');
@@ -351,7 +351,7 @@ function NetMap({rows,br,hour,focus,fit,big,onOpen,hpx,crop}){
    return html`<${Tip} key=${n} t=${[n+' bridge',b.closed?'Closed':b.veh+' of '+b.limit+' vehicles/h',b.over?'Over the limit':null]}><g>
     <line x1=${x-24} x2=${x+24} y1=${y} y2=${y} stroke=${col} stroke-width=${Math.max(7,4.5*u)} stroke-linecap="round" stroke-dasharray=${b.closed?`${5*u} ${3*u}`:'none'}/>
     ${b.closed&&html`<path d=${`M${x-8*u} ${y-8*u}L${x+8*u} ${y+8*u}M${x+8*u} ${y-8*u}L${x-8*u} ${y+8*u}`} stroke="#fff" stroke-width=${2.2*u}/>`}
-    ${lab&&html`<text x=${x-30} y=${y+fs*.35} text-anchor="end" font-size=${fs} font-weight="600" fill=${b.closed||b.over?C.red:C.mid}>${n}</text>`}</g><//>`})}
+    ${lab&&(!fit||geos.some(({r,g})=>r.id===F[0]&&g.pts.some(q=>q.br===n)))&&html`<text x=${x-30} y=${y+fs*.35} text-anchor="end" font-size=${fs} font-weight="600" fill=${b.closed||b.over?C.red:C.mid}>${n}</text>`}</g><//>`})}
   ${order.map(({r,g})=>html`<g key=${r.id} className="rt" opacity=${F.length&&!isF(r.id)?.16:1} style=${{cursor:onOpen?'pointer':'default'}} onClick=${()=>onOpen&&onOpen(r.id)}>
    ${g.segs.map(q=>{const [x1,y1]=P(q.a.ll),[x2,y2]=P(q.b.ll),wd=(isF(r.id)?5.5:q.load>1?4.2:2.8)*u;
     return html`<${Tip} key=${q.k} follow=${true} t=${[r.id,q.a.name.replace(' metro','')+' → '+q.b.name.replace(' metro',''),'Load '+pct(q.load)]}><g>
@@ -361,8 +361,8 @@ function NetMap({rows,br,hour,focus,fit,big,onOpen,hpx,crop}){
    return html`<${Tip} key=${o.q.name} t=${[o.q.name,'~'+o.wait+' waiting']}><g>
     ${hot&&html`<circle cx=${x} cy=${y} r=${(4+Math.sqrt(o.wait)*.75)*u} fill=${C.red} fill-opacity=".3"/>`}
     <circle cx=${x} cy=${y} r=${3.2*u} fill="#141414" stroke="#c4c4c4" stroke-width=${1.3*u}/>
-    ${lab&&html`<text x=${x+6*u} y=${y-6*u} font-size=${fs*.92} fill=${C.mid}>${o.q.name.replace(' metro','')}</text>`}</g><//>`})}
-  ${fc&&html`<text x=${vb[0]+vb[2]-10*u} y=${vb[1]+20*u} text-anchor="end" font-size=${fs} fill=${C.ink} font-style="italic">Forecast ${hh(hour)}</text>`}
+    ${lab&&(!fit||o.routes.includes(F[0]))&&html`<text x=${x+6*u} y=${y-6*u} font-size=${fs*.92} fill=${C.mid}>${o.q.name.replace(' metro','')}</text>`}</g><//>`})}
+  ${fc&&html`<text x=${vb[0]+vb[2]-10*u} y=${vb[1]+vb[3]-12*u} text-anchor="end" font-size=${fs} fill=${C.ink} font-style="italic">Forecast ${hh(hour)}</text>`}
  </svg></div>`;}
 const MapLegend=()=>html`<${Box} sx=${{display:'flex',gap:1.5,flexWrap:'wrap',fontSize:11.5,color:C.mid,mt:1,alignItems:'center'}}>
  <span><b style=${{color:'#9a9a9a'}}>━</b> Segment load</span><span><b style=${{color:C.red}}>━</b> Over 100%</span><span><b style=${{color:C.red,opacity:.6}}>●</b> Long queue at stop</span><span><b style=${{color:'#9a9a9a'}}>┅</b> Forecast</span><span>Hover a route, click to open</span><//>`;
@@ -443,7 +443,7 @@ function Details({id,allM,hour,scen,changes,setPreview,prevM,onApply,onClose,set
      <${Typography} sx=${{fontSize:13,color:C.mid,mt:.25,mb:1.5}}>Vehicles turn at ${turnStop}. Passengers continue by metro. A shorter loop means more trips per hour.<//>
      <${Row} k=${'Load factor on '+r.id} a=${pct(r.load)} b=${pct(after.load)} good=${after.load<r.load}/>
      <${Row} k=${p.b.name+' bridge, vehicles/h'} a=${p.b.veh} b=${pm.br[p.b.name].veh} good=${true}/>
-     <${Row} k="Passengers left behind (network)" a=${num(s0.noSeat)} b=${num(s1.noSeat)} good=${s1.noSeat<s0.noSeat}/>
+     <${Row} k="Passengers left behind (network)" a=${num(s0.noSeat)} b=${num(s1.noSeat)} good=${s1.noSeat<s0.noSeat?true:s1.noSeat>s0.noSeat?false:null}/>
      <${Row} k="Transfer to metro" a=${turnStop}/>`:html`
      <${Typography} sx=${{fontSize:11.5,color:C.mid,fontWeight:600}}>${hour>NOW?'Suggested plan · based on the forecast':'Suggested change'}<//>
      <${Typography} sx=${{fontSize:17,fontWeight:700,mt:.5}}>Move ${nn} vehicle${nn>1?'s':''}: route ${donor.d.id} → route ${r.id}<//>
@@ -457,7 +457,7 @@ function Details({id,allM,hour,scen,changes,setPreview,prevM,onApply,onClose,set
      ${p.head<Math.min(p.need,donor.free)&&html`<${Typography} sx=${{fontSize:12,color:C.red,mb:1}}>Limited to ${p.head} by ${p.b.name} bridge (${p.b.veh} of ${p.b.limit} vehicles/h)<//>`}
      <${Row} k=${'Load factor on '+r.id} a=${pct(r.load)} b=${pct(after.load)} good=${after.load<=1}/>
      <${Row} k=${'Load factor on '+donor.d.id} a=${pct(donor.d.load)} b=${pct(dAfter.load)} good=${dAfter.load<=1}/>
-     <${Row} k="Passengers left behind (network)" a=${num(s0.noSeat)} b=${num(s1.noSeat)} good=${s1.noSeat<s0.noSeat}/>
+     <${Row} k="Passengers left behind (network)" a=${num(s0.noSeat)} b=${num(s1.noSeat)} good=${s1.noSeat<s0.noSeat?true:s1.noSeat>s0.noSeat?false:null}/>
      ${r.bridge&&html`<${Row} k=${r.bridge+' bridge, vehicles/h'} a=${m.br[r.bridge].veh} b=${pm.br[r.bridge].veh+' / '+m.br[r.bridge].limit}/>`}
      <${Row} k="Empty drive to new route" a=${donor.travel+' min'}/>
      <${Row} k="Driver shifts end" a=${hhm(donor.d.shift)}/>
@@ -706,7 +706,7 @@ function App(){
         <${Typography} sx=${{fontSize:14,fontWeight:600,flex:1}}>${title}<//>
         <${Chip} size="small" label=${pend?'Needs approval':c.ahead?'Plan ahead · '+hh(c.start):'Recommended'} sx=${{height:22,fontSize:11,fontWeight:600,border:0,color:pend?C.priT:C.pri,background:pend?C.pri:C.pri+'2e'}}/><//>
        <${Typography} sx=${{fontSize:12.5,color:C.mid}}>
-        ${c.factor&&html`<span style=${{display:'block',color:C.pri,fontWeight:600,marginBottom:2}}>Because of: ${c.factor}</span>`}<b style=${{color:C.green}}>−${num(Math.max(0,c.gain))} left behind/h</b> · ${c.to} ${pct(c.before)} → ${pct(c.after)} · ${pend?'every weekday · '+c.by:'until '+hh(c.until)}<//>
+        ${c.factor&&html`<span style=${{display:'block',color:C.pri,fontWeight:600,marginBottom:2}}>Because of: ${c.factor}</span>`}${c.gain>0?html`<b style=${{color:C.green}}>−${num(c.gain)} left behind/h</b>`:html`<span style=${{color:C.dim}}>No effect at ${hh(hour)}</span>`} · ${c.to} ${pct(c.before)} → ${pct(c.after)} · ${pend?'every weekday · '+c.by:'until '+hh(c.until)}<//>
        <${Box} sx=${{display:'flex',gap:1,mt:.25}}>
         <${Button} size="small" variant="contained" onClick=${e=>{e.stopPropagation();openReview(c)}} sx=${{minHeight:32}}>Review<//>
         ${!pend&&html`<${Tip} t="Hide this suggestion for this hour"><${Button} size="small" color="inherit" onClick=${e=>{e.stopPropagation();setDismissed(d=>[...d,c.id])}} sx=${{minHeight:32,color:C.mid}}>Dismiss<//><//>`}<//><//>`})}<//>`}<//>
