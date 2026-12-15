@@ -615,7 +615,7 @@ function App(){
  const drop=(k,v)=>setF(x=>({...x,[k]:Array.isArray(x[k])?x[k].filter(y=>y!==v):'all'}));
  const isOn=(st,sk)=>f.status.length===1&&f.status[0]===st&&sort.k===sk&&!f.type.length&&f.bank==='all'&&!f.bridge.length;
  const go=(st,sk,d)=>()=>{if(isOn(st,sk)){setF(F0);setSort({k:'short',d:'desc'});return;}
-  setF({...F0,status:[st]});setSort({k:sk,d});setTimeout(()=>{const el=document.getElementById('routes');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60);};
+  setF({...F0,status:[st]});setSort({k:sk,d});setViz('routes');setTimeout(()=>{const el=document.getElementById('routes');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60);};
  const kpis=[
   {label:'Passengers left behind',unit:'pass/h · est.',k:'noSeat',show:num,bad:true,click:go('over','short','desc'),on:isOn('over','short'),hint:'Routes leaving people behind, most first',
    info:['Passengers left behind','People per hour who can\'t board: vehicles are full','Estimated: demand minus places',share(s.noSeat,s.dem)+' of all passengers'],rel:k=>share(st[k].noSeat,st[k].dem)+' of demand',filterTip:'Active: Load status = Overloaded, sorted by seat shortage. Click to clear.'},
@@ -636,36 +636,7 @@ function App(){
      ${opts.map(o=>html`<${MenuItem} key=${o} value=${o}>${lab(o)}<//>`)}<//>`);
  const filterBtn=(fn,open)=>html`<${Tip} t=${active.length?[active.length+' filter'+(active.length>1?'s':'')+' on',rows.length+' of '+ROUTES.length+' routes shown']:'No filters'}><${Button} variant=${open?'contained':'outlined'} color=${active.length?'primary':'inherit'} onClick=${fn} aria-expanded=${open==null?undefined:!!open} sx=${{minHeight:40,px:1.75,gap:1,flex:'none',...(open?{background:C.panel2,color:C.ink,'&:hover':{background:'#2c2c2c'}}:{})}}>
    <${Badge} badgeContent=${active.length} color="primary" invisible=${!active.length} sx=${{'& .MuiBadge-badge':{fontSize:10.5,height:17,minWidth:17,fontWeight:700}}}><${FilterIcon}/><//><span style=${{marginLeft:4}}>Filters</span><//><//>`;
-const bridgePick=b=>{const add=!f.bridge.includes(b);setF(x=>({...x,bridge:add?[...x.bridge,b]:x.bridge.filter(y=>y!==b)}));if(add)setTimeout(()=>{const el=document.getElementById('routes');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60);};
- const mapRows=m.rows.filter(r=>mapVis.includes(r.id)),allOn=mapVis.length===ROUTES.length;
- const VIZ={hours:['Load factor by route and hour','Each cell: passengers per hour ÷ places per hour. Click a cell to see the route and the suggested change.',['Load factor by route and hour','Passengers ÷ places (sitting + standing)','Red: people left behind']],
-  map:['Network map',hh(hour)+'–'+hh(hour+1)+' · '+KL(hour)+' · schematic, synthetic data',['Network map','Route segments coloured by load','Red circles: long queues']],
-  bridges:['Bridge load',hh(hour)+'–'+hh(hour+1)+' · '+KL(hour)+' · click a bridge to filter routes',['Bridge load','Vehicles per hour on each lane vs its limit']]}[viz];
- const vizTabs=html`<${Box} sx=${{display:'flex',gap:1,alignItems:'center'}}>
-  ${viz==='map'&&html`<${Tip} t="Open the map full size"><${Button} size="small" variant="outlined" color="inherit" onClick=${()=>setMapOpen(true)} sx=${{minHeight:32}}>⤢ Expand<//><//>`}
-  <${Box} role="tablist" aria-label="View" sx=${{display:'inline-flex',border:'1px solid #444',borderRadius:1,overflow:'hidden'}}>
-   ${[['hours','Hours'],['map','Map'],['bridges','Bridges']].map(([v,t])=>html`<${Button} key=${v} role="tab" aria-selected=${viz===v} size="small" onClick=${()=>setViz(v)}
-    sx=${{minHeight:32,borderRadius:0,px:1.75,color:viz===v?C.priT:C.mid,background:viz===v?C.pri:'transparent','&:hover':{background:viz===v?C.pri:'#2a2a2a'}}}>${t}<//>`)}<//><//>`;
- const checkRow=(id,label,sub,checked,onChange,extra,ind,hot)=>html`<${Box} component="label" key=${id} sx=${{display:'flex',alignItems:'center',gap:.5,py:.25,cursor:'pointer',borderRadius:1,background:hot?C.red+'1a':'transparent',boxShadow:hot?'inset 3px 0 0 '+C.red:'none','&:hover':{background:hot?C.red+'2a':'#242424'}}}>
-   <${Checkbox} size="small" checked=${checked} indeterminate=${!!ind} onChange=${onChange} sx=${{p:.75}} inputProps=${{'aria-label':label}}/>
-   <span style=${{flex:1,fontSize:13,fontWeight:600}}>${label}${sub&&html` <span style=${{fontWeight:400,color:C.dim,fontSize:11.5}}>${sub}</span>`}</span>${extra}<//>`;
- const vizCard=html`<${Card} sx=${{order:{xs:1,lg:0},display:'flex',flexDirection:'column'}}>
-   <${Title} info=${VIZ[2]} sub=${VIZ[1]} right=${vizTabs}>${VIZ[0]}<//>
-   ${viz==='hours'&&html`<${Box} sx=${{mb:1.5}}><${Legend}/><//><${Heat} allM=${allM} prevM=${prevM} hour=${hour} setHour=${setHour} open=${open} selId=${sel} st=${st}/>`}
-   ${viz==='map'&&html`<${Box} sx=${{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',md:'minmax(0,1fr) 210px'},gap:2,alignItems:'start'}}>
-     <${Box}><${NetMap} rows=${mapRows} br=${m.br} hour=${hour} onOpen=${open} crop=${true}/><${MapLegend}/><//>
-     <${Box} sx=${{border:'1px solid '+C.line,borderRadius:1.5,p:.75,maxHeight:{md:470},overflowY:'auto'}}>
-      ${checkRow('all','All routes','('+mapVis.length+'/'+ROUTES.length+')',allOn,()=>setMapVis(allOn?[]:ROUTES.map(r=>r.id)),null,!allOn&&mapVis.length>0)}
-      ${(()=>{const hotIds=m.rows.filter(r=>r.load>1).map(r=>r.id),only=hotIds.length&&mapVis.length===hotIds.length&&hotIds.every(x=>mapVis.includes(x));
-       return hotIds.length?checkRow('hot','Problem routes only','('+hotIds.length+')',!!only,()=>setMapVis(only?ROUTES.map(r=>r.id):hotIds)):null;})()}
-      <${Divider} sx=${{my:.5}}/>
-      ${m.rows.slice().sort((a,b)=>(b.load>1)-(a.load>1)||b.load-a.load).map(r=>checkRow(r.id,r.id,TYPES[r.type],mapVis.includes(r.id),()=>setMapVis(v=>v.includes(r.id)?v.filter(x=>x!==r.id):[...v,r.id]),
-        html`<span style=${{fontSize:12,fontVariantNumeric:'tabular-nums',color:r.load>1?C.red:C.mid,fontWeight:r.load>1?600:400,paddingRight:6}}>${pct(r.load)}</span>`,false,r.load>1))}<//><//>`}
-   ${viz==='bridges'&&html`<${Bridges} m=${m} pm=${prevM?prevM[hour-5]:null} onPick=${bridgePick} active=${f.bridge}/>`}<//>`;
- const changesCard=html`<${Card} sx=${{flex:'0 0 auto',maxHeight:{lg:'42%'},overflowY:{lg:'auto'}}}><${Title} info=${['Active & planned changes','What runs now, what is planned, and the results']} sub="Today, with the result after 30 min">Active & planned changes<//><${Changes} changes=${changes} act=${act}/><//>`;
- const routesCard=html`<${Card} id="routes" sx=${{mb:mobile?1:0,scrollMarginTop:'12px'}}>
-   <${Title} sub=${`${rows.length} of ${ROUTES.length} routes · ${hh(hour)}–${hh(hour+1)} · ${KL(hour)} · sorted by ${COLS.find(c=>c[0]===sort.k)[1].toLowerCase()}`} info=${['Routes','All routes for the selected hour','Click a row for details']}>Routes<//>
-   ${mobile?html`<${Box} sx=${{display:'flex',gap:1,mb:1.5}}>
+const routesBody=html`   ${mobile?html`<${Box} sx=${{display:'flex',gap:1,mb:1.5}}>
      <${TextField} size="small" label="Search route" value=${f.q} onChange=${e=>setF({...f,q:e.target.value})} sx=${{flex:1}} inputProps=${{id:'q',style:{fontSize:16}}}/>
      ${filterBtn(()=>setSheet(true))}<//>`:
    html`<${Box} sx=${{display:'flex',gap:1,mb:1.5,alignItems:'center'}}>
@@ -678,7 +649,36 @@ const bridgePick=b=>{const add=!f.bridge.includes(b);setF(x=>({...x,bridge:add?[
    ${rows.length===0?html`<${Box} sx=${{py:4,textAlign:'center',color:C.dim}}>No routes match these filters. <${Button} size="small" color="inherit" onClick=${()=>setF(F0)}>Clear all<//><//>`:
     mobile?html`<${MobileTable} rows=${rows} m=${m} allM=${allM} hour=${hour} changes=${changes} sort=${sort} setSort=${setSort} open=${open}/>`:
     html`<${RoutesTable} rows=${rows} m=${m} hour=${hour} changes=${changes} sort=${sort} setSort=${setSort} open=${open} sel=${sel}/>`}
-   ${m.rows.some(r=>r.note)&&html`<${Typography} sx=${{fontSize:11.5,color:C.dim,mt:1}}>* Route changed by the scenario or by a turn-back change.<//>`}<//>`;
+   ${m.rows.some(r=>r.note)&&html`<${Typography} sx=${{fontSize:11.5,color:C.dim,mt:1}}>* Route changed by the scenario or by a turn-back change.<//>`}`;
+ const bridgePick=b=>{const add=!f.bridge.includes(b);setF(x=>({...x,bridge:add?[...x.bridge,b]:x.bridge.filter(y=>y!==b)}));if(add){setViz('routes');setTimeout(()=>{const el=document.getElementById('routes');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60);}};
+ const mapRows=m.rows.filter(r=>mapVis.includes(r.id)),allOn=mapVis.length===ROUTES.length;
+ const VIZ={hours:['Load factor by route and hour','Each cell: passengers per hour ÷ places per hour. Click a cell to see the route and the suggested change.',['Load factor by route and hour','Passengers ÷ places (sitting + standing)','Red: people left behind']],
+  routes:['Routes',`${rows.length} of ${ROUTES.length} routes · ${hh(hour)}–${hh(hour+1)} · ${KL(hour)} · sorted by ${COLS.find(c=>c[0]===sort.k)[1].toLowerCase()}`,['Routes','All routes for the selected hour','Click a row for details']]}[viz];
+ const vizTabs=html`<${Box} role="tablist" aria-label="View" sx=${{display:'inline-flex',border:'1px solid #444',borderRadius:1,overflow:'hidden'}}>
+   ${[['hours','Load factor'],['routes','Routes']].map(([v,t])=>html`<${Button} key=${v} role="tab" aria-selected=${viz===v} size="small" onClick=${()=>setViz(v)}
+    sx=${{minHeight:32,borderRadius:0,px:1.75,color:viz===v?C.priT:C.mid,background:viz===v?C.pri:'transparent','&:hover':{background:viz===v?C.pri:'#2a2a2a'}}}>${t}<//>`)}<//>`;
+ const checkRow=(id,label,sub,checked,onChange,extra,ind,hot)=>html`<${Box} component="label" key=${id} sx=${{display:'flex',alignItems:'center',gap:.5,py:.25,cursor:'pointer',borderRadius:1,background:hot?C.red+'1a':'transparent',boxShadow:hot?'inset 3px 0 0 '+C.red:'none','&:hover':{background:hot?C.red+'2a':'#242424'}}}>
+   <${Checkbox} size="small" checked=${checked} indeterminate=${!!ind} onChange=${onChange} sx=${{p:.75}} inputProps=${{'aria-label':label}}/>
+   <span style=${{flex:1,fontSize:13,fontWeight:600}}>${label}${sub&&html` <span style=${{fontWeight:400,color:C.dim,fontSize:11.5}}>${sub}</span>`}</span>${extra}<//>`;
+ const vizCard=html`<${Card} id="routes" sx=${{order:{xs:1,lg:0},display:'flex',flexDirection:'column',scrollMarginTop:'12px'}}>
+   <${Title} info=${VIZ[2]} sub=${VIZ[1]} right=${vizTabs}>${VIZ[0]}<//>
+   ${viz==='hours'&&html`<${Box} sx=${{mb:1.5}}><${Legend}/><//><${Heat} allM=${allM} prevM=${prevM} hour=${hour} setHour=${setHour} open=${open} selId=${sel} st=${st}/>`}
+   ${viz==='routes'&&routesBody}<//>`;
+ const mapCard=html`<${Card}><${Title} info=${['Network map','Route segments coloured by load','Red circles: long queues']} sub=${hh(hour)+'–'+hh(hour+1)+' · '+KL(hour)+' · schematic, synthetic data'}
+     right=${html`<${Tip} t="Open the map full size"><${Button} size="small" variant="outlined" color="inherit" onClick=${()=>setMapOpen(true)} sx=${{minHeight:32}}>⤢ Expand<//><//>`}>Network map<//>
+   <${Box} sx=${{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',sm:'minmax(0,1fr) 170px'},gap:1.5,alignItems:'start'}}>
+     <${Box}><${NetMap} rows=${mapRows} br=${m.br} hour=${hour} onOpen=${open} crop=${true}/><//>
+     <${Box} sx=${{border:'1px solid '+C.line,borderRadius:1.5,p:.5,maxHeight:{sm:420},overflowY:'auto'}}>
+      ${checkRow('all','All routes','('+mapVis.length+'/'+ROUTES.length+')',allOn,()=>setMapVis(allOn?[]:ROUTES.map(r=>r.id)),null,!allOn&&mapVis.length>0)}
+      ${(()=>{const hotIds=m.rows.filter(r=>r.load>1).map(r=>r.id),only=hotIds.length&&mapVis.length===hotIds.length&&hotIds.every(x=>mapVis.includes(x));
+       return hotIds.length?checkRow('hot','Problem only','('+hotIds.length+')',!!only,()=>setMapVis(only?ROUTES.map(r=>r.id):hotIds)):null;})()}
+      <${Divider} sx=${{my:.5}}/>
+      ${m.rows.slice().sort((a,b)=>(b.load>1)-(a.load>1)||b.load-a.load).map(r=>checkRow(r.id,r.id,null,mapVis.includes(r.id),()=>setMapVis(v=>v.includes(r.id)?v.filter(x=>x!==r.id):[...v,r.id]),
+        html`<span style=${{fontSize:12,fontVariantNumeric:'tabular-nums',color:r.load>1?C.red:C.mid,fontWeight:r.load>1?600:400,paddingRight:6}}>${pct(r.load)}</span>`,false,r.load>1))}<//><//>
+   <${MapLegend}/><//>`;
+ const bridgeCard=html`<${Card} sx=${{display:'flex',flexDirection:'column'}}><${Title} info=${['Bridge load','Vehicles per hour on each lane vs its limit']} sub=${hh(hour)+'–'+hh(hour+1)+' · '+KL(hour)+' · click a bridge to filter routes'}>Bridge load<//>
+    <${Bridges} m=${m} pm=${prevM?prevM[hour-5]:null} onPick=${bridgePick} active=${f.bridge}/><//>`;
+ const changesCard=html`<${Card} sx=${{flex:'0 0 auto',maxHeight:{lg:'42%'},overflowY:{lg:'auto'}}}><${Title} info=${['Active & planned changes','What runs now, what is planned, and the results']} sub="Today, with the result after 30 min">Active & planned changes<//><${Changes} changes=${changes} act=${act}/><//>`;
  return html`<${ThemeProvider} theme=${theme}><${CssBaseline}/>
  <${Box} sx=${{mr:lg&&sel?drawerW+'px':0,transition:'margin .2s'}}><div className="wrap">
   <${Box} component="header" sx=${{display:'flex',flexDirection:'column',alignItems:'stretch',gap:1.5,mb:2}}>
@@ -690,7 +690,7 @@ const bridgePick=b=>{const add=!f.bridge.includes(b);setF(x=>({...x,bridge:add?[
      <${Typography} sx=${{fontSize:12,color:C.mid}}>Hour: <b style=${{color:C.ink}}>${hh(hour)}–${hh(hour+1)}</b> · <span style=${{fontStyle:hour>NOW?'italic':'normal'}}>${KL(hour)}</span>${hour!==NOW?html` · <a href="#" onClick=${e=>{e.preventDefault();setHour(NOW)}} style=${{color:C.pri}}>Go to now</a>`:''}<//>
      <${Slider} size="small" value=${hour} min=${5} max=${23} step=${1} onChange=${(e,v)=>setHour(v)} valueLabelDisplay="auto" valueLabelFormat=${hh} aria-label="Hour" marks=${[{value:NOW}]} sx=${{color:C.pri,py:1.5}}/><//>
     <${Tip} t=${['Day factors','Adjust the forecast for today: events, weather, calendar']}><${FormControlLabel} control=${html`<${Switch} checked=${fxOn} onChange=${e=>setFxOn(e.target.checked)} color="primary"/>`} label=${html`<span style=${{fontSize:13,fontWeight:600}}>Day factors</span>`}/><//>
-    <${FormControlLabel} control=${html`<${Switch} checked=${scen} onChange=${e=>{setScen(e.target.checked);if(e.target.checked)setViz('map')}} color="error"/>`} label=${html`<span style=${{fontSize:13,fontWeight:600}}>Scenario: Pivdennyi Bridge closed</span>`}/><//><//>
+    <${FormControlLabel} control=${html`<${Switch} checked=${scen} onChange=${e=>setScen(e.target.checked)} color="error"/>`} label=${html`<span style=${{fontSize:13,fontWeight:600}}>Scenario: Pivdennyi Bridge closed</span>`}/><//><//>
 
   ${fxOn&&html`<${Box} sx=${{display:'flex',gap:1,flexWrap:'wrap',alignItems:'center',mb:2}}>
    <${Typography} sx=${{fontSize:12.5,color:C.mid,mr:.5}}>Forecast includes:<//>
@@ -737,7 +737,7 @@ const bridgePick=b=>{const add=!f.bridge.includes(b);setF(x=>({...x,bridge:add?[
    ${!mobile&&changesCard}<//><//>
   <//>
   ${mobile&&changesCard}
-  ${routesCard}
+  <${Box} sx=${{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',md:'repeat(2,minmax(0,1fr))'},alignItems:'stretch',gap:{xs:1,md:1.5},mb:{xs:1,md:1.5}}}>${mapCard}${bridgeCard}<//>
 
   <${Typography} sx=${{fontSize:11.5,color:C.dim,mt:2}}>Synthetic data. The network shape uses Kyiv's real river banks, bridges and transport types; route numbers, vehicles and passenger counts are invented. Capacity = vehicles × places (sitting + standing) × trips per hour. Load factor = demand ÷ capacity.<//>
  </div><//>
