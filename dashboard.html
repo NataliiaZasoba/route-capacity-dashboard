@@ -679,7 +679,7 @@ const routesBody=html`   ${mobile?html`<${Box} sx=${{display:'flex',gap:1,mb:1.5
     <${Box} sx=${{flex:'1 1 360px'}}>
     <${Typography} component="h1" sx=${{fontSize:{xs:22,md:28},fontWeight:700,lineHeight:1.15,letterSpacing:'-.01em'}}>Route capacity and vehicle reallocation<//>
     <${Typography} sx=${{fontSize:12.5,color:C.mid,mt:.5}}>Kyiv public transport · synthetic data · Tue 15 Dec · data from 08:12, 3 min ago<//><//>
-    <${Box} sx=${{flex:'none','& .MuiFormControlLabel-root':{m:0}}}><${FormControlLabel} control=${html`<${Switch} checked=${scen} onChange=${e=>setScen(e.target.checked)} color="error"/>`} label=${html`<span style=${{fontSize:13,fontWeight:600}}>Scenario: Pivdennyi Bridge closed</span>`}/><//><//>
+    <${Box} sx=${{flex:'none','& .MuiFormControlLabel-root':{m:0}}}><${FormControlLabel} control=${html`<${Switch} checked=${scen} onChange=${e=>setScen(e.target.checked)} color="error"/>`} label=${html`<span style=${{display:'block',lineHeight:1.25}}><span style=${{display:'block',fontSize:11.5,color:C.mid}}>Scenario:</span><span style=${{display:'block',fontSize:13,fontWeight:600}}>Pivdennyi Bridge closed</span></span>`}/><//><//>
    <${Box} sx=${{display:'flex',gap:{xs:3,md:4.5},alignItems:'flex-end',flexWrap:'wrap',flex:'1 1 100%','& .MuiFormControlLabel-root':{m:0,height:28,mr:{xs:0,md:0}}}}>
     <${Box} sx=${{flex:'0 1 420px',minWidth:220}}>
      <${Typography} sx=${{fontSize:12,color:C.mid}}>Hour: <b style=${{color:C.ink}}>${hh(hour)}–${hh(hour+1)}</b> · <span style=${{fontStyle:hour>NOW?'italic':'normal'}}>${KL(hour)}</span>${hour!==NOW?html` · <a href="#" onClick=${e=>{e.preventDefault();setHour(NOW)}} style=${{color:C.pri}}>Go to now</a>`:''}<//>
