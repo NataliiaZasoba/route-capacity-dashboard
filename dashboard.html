@@ -565,14 +565,20 @@ const FILTERS=[['type','Type',Object.keys(TYPES),v=>TYPES[v],true,'All types'],[
 const F0={q:'',type:[],bank:'all',bridge:[],status:[]};
 const has=(a,v)=>!a.length||a.includes(v);
 
+const HP=(()=>{const o={};try{(location.hash||'').slice(1).split('&').forEach(t=>{if(!t)return;const i=t.indexOf('=');if(i<0)o[t]=true;else o[t.slice(0,i)]=decodeURIComponent(t.slice(i+1));});}catch(e){}return o;})();
+const SEED0=(()=>{if(!HP.result&&!HP.recovery)return SEED;
+ const c=HP.recovery?{id:'e1',kind:'turn',to:'B-51',start:8,until:12,status:'active',scen:true,when:'Today 08:15',by:'You',expected:.92,t0:1}
+  :HP.bridge?{id:'r1',kind:'turn',to:'B-51',start:8,until:11,status:'active',scen:true,when:'Today 08:15',by:'You',expected:.92,t0:1}
+  :{id:'r1',kind:'move',from:'B-24',to:'B-51',n:4,start:8,until:10,status:'active',when:'Today 08:15',by:'You',expected:.96,t0:1,travel:12};
+ return [c,...SEED];})();
 function App(){
  const [pri,setPriS]=useState(PRIS[3]);
  const setPri=x=>{setPriS(x);try{localStorage.setItem('pri',x.n)}catch(e){}};
  C.pri=pri.c;C.priT=pri.t;const theme=useMemo(()=>makeTheme(pri),[pri]);
- const [showF,setShowF]=useState(true),[mapOpen,setMapOpen]=useState(false),[viz,setViz]=useState('hours'),[mapVis,setMapVis]=useState(ROUTES.map(r=>r.id));
+ const [showF,setShowF]=useState(true),[mapOpen,setMapOpen]=useState(false),[viz,setViz]=useState(HP.view==='details'?'routes':'hours'),[mapVis,setMapVis]=useState(ROUTES.map(r=>r.id));
  const mobile=useMediaQuery('(max-width:767.95px)'),lg=useMediaQuery('(min-width:1280px)');
- const [hour,setHour]=useState(8),[scen,setScen]=useState(false),[changes,setChanges]=useState(SEED);
- const [fxOn,setFxOn]=useState(false),[fxSel,setFxSel]=useState(FACT.map(x=>x.id));FXON=fxOn?fxSel:[];const fxKey=FXON.join();
+ const [hour,setHour]=useState(HP.h?Math.min(23,Math.max(5,+HP.h||8)):8),[scen,setScen]=useState(!!HP.bridge&&!HP.recovery),[changes,setChanges]=useState(SEED0);
+ const [fxOn,setFxOn]=useState(!!HP.factors),[fxSel,setFxSel]=useState(FACT.map(x=>x.id));FXON=fxOn?fxSel:[];const fxKey=FXON.join();
  const [,setTick]=useState(0);
  useEffect(()=>{const t=setInterval(()=>{if(changes.some(c=>c.t0&&Date.now()-c.t0<14000))setTick(x=>x+1)},1000);return()=>clearInterval(t)},[changes]);
  const [sheet,setSheet]=useState(false);
@@ -611,6 +617,10 @@ function App(){
   FXON=save;return {...fx,peak:best.h,extra:best.d};});FXON=save;return out;},[fxKey,scen,changes,fxOn]);
  const emer=changes.filter(c=>c.scen&&c.status==='active'&&!scen);
  const pendInfo=pending.map(c=>{const am=model(hour,scen,[...changes.filter(x=>x.id!==c.id),{...c,status:'active',start:hour,until:23}]),b=stats(m);return {...c,gain:b.noSeat-stats(am).noSeat,before:m.rows.find(x=>x.id===c.to).load,after:am.rows.find(x=>x.id===c.to).load};});
+ useEffect(()=>{const t=setTimeout(()=>{
+  if(HP.review){const all=[...pendInfo,...recs];const c=all.find(x=>x.to===HP.review)||all[0];if(c)openReview(c);}
+  else if(HP.route)open(HP.route);
+  else if(HP.result||HP.recovery){const el=document.getElementById('routes');if(el)el.scrollIntoView({block:'start'});}},300);return()=>clearTimeout(t);},[]);
  const decide=(t,c)=>{act(t,c);setSel(null);setReview(null);};
  const active=FILTERS.flatMap(([k])=>Array.isArray(f[k])?f[k].map(v=>[k,v]):f[k]!=='all'?[[k,f[k]]]:[]);
  const drop=(k,v)=>setF(x=>({...x,[k]:Array.isArray(x[k])?x[k].filter(y=>y!==v):'all'}));
