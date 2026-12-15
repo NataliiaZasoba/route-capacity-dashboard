@@ -653,10 +653,10 @@ const routesBody=html`   ${mobile?html`<${Box} sx=${{display:'flex',gap:1,mb:1.5
    ${m.rows.some(r=>r.note)&&html`<${Typography} sx=${{fontSize:11.5,color:C.dim,mt:1}}>* Route changed by the scenario or by a turn-back change.<//>`}`;
  const bridgePick=b=>{const add=!f.bridge.includes(b);setF(x=>({...x,bridge:add?[...x.bridge,b]:x.bridge.filter(y=>y!==b)}));if(add){setViz('routes');setTimeout(()=>{const el=document.getElementById('routes');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60);}};
  const mapRows=m.rows;
- const VIZ={hours:['Load factor by route and hour','Each cell: passengers per hour ÷ places per hour. Click a cell to see the route and the suggested change.',['Load factor by route and hour','Passengers ÷ places (sitting + standing)','Red: people left behind']],
-  routes:['Routes',`${rows.length} of ${ROUTES.length} routes · ${hh(hour)}–${hh(hour+1)} · ${KL(hour)} · sorted by ${COLS.find(c=>c[0]===sort.k)[1].toLowerCase()}`,['Routes','All routes for the selected hour','Click a row for details']]}[viz];
+ const VIZ={hours:['Route load','Overview · all routes by hour · each cell: passengers ÷ places. Click a cell for details.',['Route load · Overview','Load factor of every route in every hour','Red: people left behind']],
+  routes:['Route load',`Details · ${hh(hour)}–${hh(hour+1)} · ${KL(hour)} · ${rows.length} of ${ROUTES.length} routes · sorted by ${COLS.find(c=>c[0]===sort.k)[1].toLowerCase()}`,['Route load · Details','Every route in the selected hour, with filters and actions','Click a row to open the route']]}[viz];
  const vizTabs=html`<${Box} role="tablist" aria-label="View" sx=${{display:'inline-flex',border:'1px solid #444',borderRadius:1,overflow:'hidden'}}>
-   ${[['hours','Load factor'],['routes','Routes']].map(([v,t])=>html`<${Button} key=${v} role="tab" aria-selected=${viz===v} size="small" onClick=${()=>setViz(v)}
+   ${[['hours','Overview'],['routes','Details']].map(([v,t])=>html`<${Button} key=${v} role="tab" aria-selected=${viz===v} size="small" onClick=${()=>setViz(v)}
     sx=${{minHeight:32,borderRadius:0,px:1.75,color:viz===v?C.priT:C.mid,background:viz===v?C.pri:'transparent','&:hover':{background:viz===v?C.pri:'#2a2a2a'}}}>${t}<//>`)}<//>`;
  const checkRow=(id,label,sub,checked,onChange,extra,ind,hot)=>html`<${Box} component="label" key=${id} sx=${{display:'flex',alignItems:'center',gap:.5,py:.25,cursor:'pointer',borderRadius:1,background:'transparent',boxShadow:hot?'inset 2px 0 0 '+C.red:'none','&:hover':{background:'#242424'}}}>
    <${Checkbox} size="small" checked=${checked} indeterminate=${!!ind} onChange=${onChange} sx=${{p:.75}} inputProps=${{'aria-label':label}}/>
