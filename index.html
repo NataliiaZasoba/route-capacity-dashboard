@@ -21,6 +21,7 @@ h1{font-size:clamp(30px,4.6vw,48px);line-height:1.05;margin:0 0 10px;letter-spac
 .note{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:40px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
 .card h2{font-size:19px;font-weight:600;color:var(--ink);margin:0 0 8px;line-height:1.25}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:10px;margin-bottom:14px;color:var(--pri);background:color-mix(in srgb,var(--pri) 15%,transparent);border:1px solid color-mix(in srgb,var(--pri) 30%,transparent)}
 .card p{margin:0;font-size:15.5px;color:#cfcfcf}
 @media(max-width:720px){.note{grid-template-columns:1fr}}
 h3{font-size:20px;margin:0 0 14px}
@@ -67,13 +68,13 @@ details.more>summary:focus-visible{outline:2px solid #fff;outline-offset:2px;bor
 </header>
 
 <section class="note" aria-label="Design note">
- <div class="card"><h2>User persona</h2>
+ <div class="card"><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M8.5 6.5a4 4 0 0 1 7 0"/><path d="M7.6 8.2v1.6M16.4 8.2v1.6"/></svg></span><h2>User persona</h2>
   <p>A city transport operations lead in the control room. They move buses and trams between routes during rush hours and emergencies, like a closed bridge over the Dnipro. On mobile, the shift manager approves changes.</p></div>
- <div class="card"><h2>Problem the dashboard solves</h2>
+ <div class="card"><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="14" rx="2.5"/><path d="M4 10.5h16M8 17.5v2.5M16 17.5v2.5"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="14" r="1" fill="currentColor"/><path d="M9 6.5h6"/></svg></span><h2>Problem the dashboard solves</h2>
   <p>Some routes leave people at stops while others run half empty. The screen shows where and when people are left behind, suggests which vehicles to move, and shows the effect before anyone approves it.</p></div>
- <div class="card"><h2>Key design decisions</h2>
+ <div class="card"><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 2.8v3.8h-3.8"/><path d="M6.3 21.2v-3.6h3.6"/><circle cx="12" cy="12" r="2"/></svg></span><h2>Key design decisions</h2>
   <p>One decision loop: find the gap, review, apply, check the result. Actual, now and forecast are clearly separated. Bridges are shared bottlenecks where more vehicles make things worse. The interface is grey by default; colour is only for alerts and actions.</p></div>
- <div class="card"><h2>What I directed vs what AI generated</h2>
+ <div class="card"><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5l1.6 4.4 4.4 1.6-4.4 1.6L10 15.5l-1.6-4.4L4 9.5l4.4-1.6z"/><path d="M17.5 13.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/><path d="M18 3v3M16.5 4.5h3"/></svg></span><h2>What I directed vs what AI generated</h2>
   <p>Claude generated the first version and all the code. I set the concept and the analogy to network capacity, then redirected naming and units, the time model, the map and bridge views, the action flow, tooltips, filters and many visual details.</p></div>
 </section>
 
