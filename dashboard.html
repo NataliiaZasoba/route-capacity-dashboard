@@ -16,13 +16,14 @@ body{font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
 #boot{padding:40px max(5vw,16px);color:#8a8a8a}
 .wrap{padding-left:max(2.5vw,16px,env(safe-area-inset-left,0px));padding-right:max(2.5vw,16px,env(safe-area-inset-right,0px));padding-block:16px 56px;max-width:1680px;margin:0 auto}
 .hscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.heat{display:grid;gap:2px;min-width:640px}
+.heat{display:grid;gap:2px;min-width:700px}
 .heat button{border:0;font-family:inherit;cursor:pointer;padding:0}
 .hh{background:none;color:#6f6f6f;font-size:11px;height:22px;border-radius:3px}
 .hh.on{color:#111;background:#eeeeee;font-weight:700}
 .rl{background:none;color:#eeeeee;font-size:12px;font-weight:600;text-align:left;display:flex;align-items:baseline;gap:6px;height:26px;padding-left:2px!important;border-radius:3px}
+.rl{white-space:nowrap;position:sticky;left:0;z-index:2;background:#1d1d1d!important;box-shadow:2px 0 0 #1d1d1d}
 .rl small{color:#6f6f6f;font-weight:400;font-size:10.5px}
-.rl.on{background:#2a2a2a}
+.rl.on{background:#2a2a2a!important}
 .cell{height:26px;border-radius:2px;color:#fff;font-size:10.5px!important;font-weight:600;font-variant-numeric:tabular-nums;outline-offset:-2px}
 .cell.cur{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 .cell.prev{outline:1.5px dashed #ffffff}
@@ -220,8 +221,8 @@ function Kpi({label,unit,v,show,vals,i,delta,bad,onClick,on,hint,info,rel,setHou
 
 /* ---------- load factor grid ---------- */
 function Heat({allM,prevM,hour,setHour,open,selId,st}){
- return html`<div className="hscroll"><div className="heat" style=${{gridTemplateColumns:'78px repeat(19,minmax(26px,1fr))'}}>
-  <div></div>${HOURS.map((h,i)=>html`<${Tip} key=${h} t=${[hh(h)+' · '+KL(h),'Network load '+pct(st[i].net),'≈ '+num(st[i].noSeat)+' left behind per hour (est.)']}><button className=${'hh'+(h===hour?' on':'')+(h>NOW?' f':'')+(h===NOW?' nowc':'')} style=${h===hour?{background:C.pri,color:C.priT}:null} onClick=${()=>setHour(h)} aria-label=${'Show '+hh(h)}>${pad(h)}</button><//>`)}
+ return html`<div className="hscroll"><div className="heat" style=${{gridTemplateColumns:'118px repeat(19,minmax(28px,1fr))'}}>
+  <div style=${{position:'sticky',left:0,zIndex:2,background:'#1d1d1d'}}></div>${HOURS.map((h,i)=>html`<${Tip} key=${h} t=${[hh(h)+' · '+KL(h),'Network load '+pct(st[i].net),'≈ '+num(st[i].noSeat)+' left behind per hour (est.)']}><button className=${'hh'+(h===hour?' on':'')+(h>NOW?' f':'')+(h===NOW?' nowc':'')} style=${h===hour?{background:C.pri,color:C.priT}:null} onClick=${()=>setHour(h)} aria-label=${'Show '+hh(h)}>${pad(h)}</button><//>`)}
   ${ROUTES.map((r,ri)=>html`<${React.Fragment} key=${r.id}>
    <${Tip} t=${[r.id+' · '+TYPES[r.type],r.veh+' vehicles','Click for details']} place="right"><button className=${'rl'+(r.id===selId?' on':'')} onClick=${()=>open(r.id)}>${r.id}<small>${TYPES[r.type]}</small></button><//>
    ${HOURS.map((h,i)=>{const x=allM[i].rows[ri],p=prevM&&prevM[i].rows[ri],ch=p&&Math.abs(p.load-x.load)>.004,l=ch?p.load:x.load;
