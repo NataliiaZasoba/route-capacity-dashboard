@@ -32,8 +32,9 @@ ol.steps::before{content:'';position:absolute;left:11px;top:8px;bottom:8px;width
 .tag{font-size:11.5px;font-weight:700;color:var(--priT);background:var(--pri);border-radius:4px;padding:2px 7px}
 h3{font-size:18px;margin:0 0 6px;line-height:1.3}
 .card p{margin:0 0 12px;color:#cfcfcf;font-size:15px}
-.go{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:7px;border:1px solid color-mix(in srgb,var(--pri) 55%,transparent);color:var(--pri);text-decoration:none;font-weight:600;font-size:14px}
-.go:hover{background:color-mix(in srgb,var(--pri) 14%,transparent)}
+.end{margin:30px 0 0 36px}
+.go{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 20px;border-radius:8px;background:var(--pri);color:var(--priT);text-decoration:none;font-weight:700;font-size:15px}
+.go:hover{filter:brightness(1.08)}
 .go:focus-visible,.back:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .next{margin-top:30px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
 </style>
@@ -47,26 +48,27 @@ h3{font-size:18px;margin:0 0 6px;line-height:1.3}
 <ol class="steps">
 <li class="step"><div class="dot" aria-hidden="true"></div>
  <div class="card"><div class="top"><span class="n">Step 1</span><span class="who"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg> Operations lead</span></div>
-  <h3>Pivdennyi Bridge closes</h3><p>A red banner appears, KPIs jump, and the bridge is crossed out on the map and in Bridge load.</p><a class="go" href="dashboard.html#bridge" target="_blank" rel="noopener">Open this step in the dashboard →</a></div></li>
+  <h3>Pivdennyi Bridge closes</h3><p>A red banner appears, KPIs jump, and the bridge is crossed out on the map and in Bridge load.</p></div></li>
 <li class="step"><div class="dot" aria-hidden="true"></div>
  <div class="card"><div class="top"><span class="n">Step 2</span><span class="who"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg> Operations lead</span></div>
-  <h3>See the effect</h3><p>B-51 and M-497 take a detour via Darnytskyi and Patona. In Bridge load both bridges are over the limit in the direction of the center.</p><a class="go" href="dashboard.html#bridge" target="_blank" rel="noopener">Open this step in the dashboard →</a></div></li>
+  <h3>See the effect</h3><p>B-51 and M-497 take a detour via Darnytskyi and Patona. In Bridge load both bridges are over the limit in the direction of the center.</p></div></li>
 <li class="step"><div class="dot" aria-hidden="true"></div>
  <div class="card"><div class="top"><span class="n">Step 3</span><span class="who"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg> Operations lead</span></div>
-  <h3>Recommendations change</h3><p>Instead of “add vehicles”, the system suggests “Turn back before the bridge” with a transfer to the metro, because more vehicles would make the jam worse.</p><a class="go" href="dashboard.html#bridge&view=details" target="_blank" rel="noopener">Open this step in the dashboard →</a></div></li>
+  <h3>Recommendations change</h3><p>Instead of “add vehicles”, the system suggests “Turn back before the bridge” with a transfer to the metro, because more vehicles would make the jam worse.</p></div></li>
 <li class="step"><div class="dot" aria-hidden="true"></div>
  <div class="card"><div class="top"><span class="n">Step 4</span><span class="who"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg> Operations lead</span></div>
-  <h3>Review and apply a turn-back</h3><p>Change review for B-51 shows the bridge load and the route load before and after. The operator applies it, then repeats for one or two more routes.</p><a class="go" href="dashboard.html#bridge&review=B-51" target="_blank" rel="noopener">Open this step in the dashboard →</a></div></li>
+  <h3>Review and apply a turn-back</h3><p>Change review for B-51 shows the bridge load and the route load before and after. The operator applies it, then repeats for one or two more routes.</p></div></li>
 <li class="step inc"><div class="dot" aria-hidden="true"></div>
  <div class="card"><div class="top"><span class="n">Step 5</span><span class="who"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg> Shift manager, phone</span><span class="tag">④ Mobile approval</span></div>
-  <h3>The shift manager follows on the phone</h3><p>The same Recommended actions are on the phone. One-off emergency changes need no approval; anything for every weekday still goes to “Needs approval”.</p><a class="go" href="dashboard.html#bridge" target="_blank" rel="noopener">Open this step in the dashboard →</a></div></li>
+  <h3>The shift manager follows on the phone</h3><p>The same Recommended actions are on the phone. One-off emergency changes need no approval; anything for every weekday still goes to “Needs approval”.</p></div></li>
 <li class="step inc"><div class="dot" aria-hidden="true"></div>
  <div class="card"><div class="top"><span class="n">Step 6</span><span class="who"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg> Operations lead</span><span class="tag">③ Result check</span></div>
-  <h3>Check that it worked</h3><p>Active & planned changes shows the result after 30 minutes. Bridge lanes should be back under their limit; if not, Undo and try another route.</p><a class="go" href="dashboard.html#bridge&result" target="_blank" rel="noopener">Open this step in the dashboard →</a></div></li>
+  <h3>Check that it worked</h3><p>Active & planned changes shows the result after 30 minutes. Bridge lanes should be back under their limit; if not, Undo and try another route.</p></div></li>
 <li class="step"><div class="dot" aria-hidden="true"></div>
  <div class="card"><div class="top"><span class="n">Step 7</span><span class="who"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg> Operations lead</span></div>
-  <h3>The bridge reopens</h3><p>When the scenario is turned off, a green card “Return to normal” undoes all emergency changes in one step.</p><a class="go" href="dashboard.html#recovery" target="_blank" rel="noopener">Open this step in the dashboard →</a></div></li>
+  <h3>The bridge reopens</h3><p>When the scenario is turned off, a green card “Return to normal” undoes all emergency changes in one step.</p></div></li>
 </ol>
+<div class="end"><a class="go" href="dashboard.html#bridge" target="_blank" rel="noopener">Open the dashboard with the bridge closed →</a></div>
 <div class="next"><span><a href="scenario-1.html">← Scenario 1 · A normal day</a></span><span></span></div>
 </div>
 </body>
