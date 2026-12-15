@@ -518,18 +518,19 @@ function suggest(m,r,h,changes){const a=changes.find(c=>(c.to===r.id||c.from===r
  if(r.load<.6&&freeOf(r))return {t:`Can give ${freeOf(r)}`,k:'give'};return null;}
 const LoadCell=({l,r})=>html`<${Tip} t=${r?['Load factor',num(r.dem)+' passengers ÷ '+num(r.cap)+' places']:''}><span style=${{whiteSpace:'nowrap'}}><span className="lbar"><b style=${{width:Math.min(100,l/1.5*100)+'%',background:l>1?C.red:l<.6?'#555':'#9a9a9a'}}></b><em></em></span><span style=${{color:l>1?C.red:C.ink,fontWeight:l>1?600:400}}>${pct(l)}</span></span><//>`;
 
+const STK={position:'sticky',right:0,zIndex:2,background:'#1d1d1d',boxShadow:'-10px 0 12px -10px rgba(0,0,0,.9), inset 1px 0 0 #2f2f2f'};
 function RoutesTable({rows,m,hour,changes,sort,setSort,open,sel}){
  const ns=m.rows.reduce((a,x)=>a+x.short,0);
  return html`<${TableContainer} sx=${{maxWidth:'100%'}}><${Table} size="small" sx=${{minWidth:980}}>
-  <${TableHead}><${TableRow}>${COLS.map(([k,t])=>html`<${TableCell} key=${t} align=${['veh','dem','cap','short'].includes(k)?'right':'left'}>
+  <${TableHead}><${TableRow}>${COLS.map(([k,t])=>html`<${TableCell} key=${t} align=${['veh','dem','cap','short'].includes(k)?'right':'left'} className=${k?'':'stk'} sx=${k?{}:STK}>
    ${k?html`<${TableSortLabel} active=${sort.k===k} direction=${sort.k===k?sort.d:'desc'} onClick=${()=>setSort({k,d:sort.k===k&&sort.d==='desc'?'asc':'desc'})}>${t}<//>`:t}<//>`)}<//><//>
-  <${TableBody}>${rows.map(r=>{const s=suggest(m,r,hour,changes);return html`<${TableRow} key=${r.id} hover selected=${sel===r.id} onClick=${()=>open(r.id)} sx=${{cursor:'pointer'}}>
+  <${TableBody}>${rows.map(r=>{const s=suggest(m,r,hour,changes);return html`<${TableRow} key=${r.id} hover selected=${sel===r.id} onClick=${()=>open(r.id)} sx=${{cursor:'pointer','&:hover .stk':{background:'#262626'},'&.Mui-selected .stk':{background:'#262626'}}}>
    <${TableCell} sx=${{fontWeight:700}}>${r.id}<//><${TableCell}>${TYPES[r.type]}<//><${TableCell}>${r.bank}<//>
    <${TableCell} sx=${{color:r.bridge&&m.br[r.bridge].over?C.red:C.ink}}>${r.bridge||'—'}${r.note?' *':''}<//>
    <${TableCell} align="right">${r.veh}<//><${TableCell} align="right">${num(r.dem)}<//><${TableCell} align="right">${num(r.cap)}<//>
    <${TableCell}><${LoadCell} l=${r.load} r=${r}/><//>
    <${TableCell} align="right" sx=${{color:r.short?C.red:C.dim,fontWeight:r.short?600:400}}><${Tip} t=${r.short?['≈ '+num(r.short)+' passengers/h can\'t board (est.)','≈ '+Math.round(r.short/Math.max(1,r.veh*r.trips))+' per trip',share(r.short,ns)+' of the network total']:'Everyone can board'}><span>${r.short?num(r.short):'0'}</span><//><//>
-   <${TableCell}>${s&&html`<${Box} sx=${{display:'flex',alignItems:'center',gap:1,justifyContent:'space-between'}}>
+   <${TableCell} className="stk" sx=${STK}>${s&&html`<${Box} sx=${{display:'flex',alignItems:'center',gap:1,justifyContent:'space-between'}}>
     <span style=${{fontSize:12.5,color:s.k==='give'?C.green:s.k==='turn'||s.k==='none'?C.red:C.ink,whiteSpace:'nowrap'}}>${s.t}</span>
     ${(s.k==='move'||s.k==='turn')&&html`<${Button} size="small" variant="outlined" color="primary" sx=${{minHeight:28,py:0}} onClick=${e=>{e.stopPropagation();open(r.id)}}>Review<//>`}<//>`}<//><//>`})}<//><//><//>`;}
 
