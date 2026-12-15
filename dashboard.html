@@ -335,7 +335,7 @@ function DemandChart({id,allM,prevM,hour,setHour}){
 const RIVERD='M'+RIVER.map(ll=>P(ll).map(v=>v.toFixed(1)).join(' ')).join('L');
 function NetMap({rows,br,hour,focus,fit,big,onOpen,hpx,crop}){
  const [ref,w]=useW();const fc=hour>NOW,geos=rows.map(r=>({r,g:geoOf(r)})),F=[].concat(focus||[]),isF=x=>F.includes(x);
- let vb=crop?[0,70,1000,838]:[0,0,1000,986];
+ let vb=crop?[-167,70,1334,838]:[0,0,1000,986];
  if(fit){const FT=[].concat(fit),pp=geos.filter(x=>FT.includes(x.r.id)).flatMap(x=>x.g.pts),xs=pp.map(q=>P(q.ll)[0]),ys=pp.map(q=>P(q.ll)[1]);let x0=Math.min(...xs)-110,x1=Math.max(...xs)+110,y0=Math.min(...ys)-70,y1=Math.max(...ys)+70,vw=x1-x0,vh=y1-y0;const A=Math.max(200,w)/(hpx||220);
   if(vw/vh<A){const n=vh*A;x0-=(n-vw)/2;vw=n}else{const n=vw/A;y0-=(n-vh)/2;vh=n}vb=[x0,y0,vw,vh];}
  const u=vb[2]/Math.max(200,w),fs=11*u,mx=g=>Math.max(0,...g.segs.map(q=>q.load));
@@ -346,7 +346,7 @@ function NetMap({rows,br,hour,focus,fit,big,onOpen,hpx,crop}){
    style=${{display:'block',height:fit?(hpx||220):'auto',maxHeight:big?'74vh':'none'}} preserveAspectRatio="xMidYMid meet">
   <rect x=${vb[0]} y=${vb[1]} width=${vb[2]} height=${vb[3]} fill="#181818"/>
   <path d=${RIVERD} fill="none" stroke="#2c2c2c" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-  ${!fit&&html`<text x="30" y=${vb[1]+30+fs} font-size=${fs} fill=${C.mid}>Right bank · center</text><text x="970" y=${vb[1]+30+fs} text-anchor="end" font-size=${fs} fill=${C.mid}>Left bank</text>
+  ${!fit&&html`<text x=${vb[0]+30} y=${vb[1]+30+fs} font-size=${fs} fill=${C.mid}>Right bank · center</text><text x=${vb[0]+vb[2]-30} y=${vb[1]+30+fs} text-anchor="end" font-size=${fs} fill=${C.mid}>Left bank</text>
    <text x=${P([50.545,30.515])[0]+22} y=${P([50.545,30.515])[1]} font-size=${fs} fill=${C.dim} font-style="italic">Dnipro ↓</text>`}
   ${Object.keys(BRLL).map(n=>{const b=br[n],[x,y]=P(BRLL[n]),col=b.closed||b.over?C.red:'#9a9a9a';
    return html`<${Tip} key=${n} t=${[n+' bridge',b.closed?'Closed':b.veh+' of '+b.limit+' vehicles/h',b.over?'Over the limit':null]}><g>
