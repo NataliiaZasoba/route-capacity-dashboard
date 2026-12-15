@@ -216,7 +216,7 @@ function Kpi({label,unit,v,show,vals,i,delta,bad,onClick,on,hint,info,rel,setHou
   <${Typography} sx=${{fontSize:12,mt:.5,color:worse?C.red:better?C.green:C.dim,fontVariantNumeric:'tabular-nums',alignSelf:'flex-start'}}>
    ${d==null?'First hour of service':(d>0?'▲ +':d<0?'▼ −':'')+(d===0?'No change':show(Math.abs(d)))+' vs previous hour'}<//><//>
   <${Box} sx=${{mt:1}}><${Spark} vals=${vals} i=${i} alert=${worse} onPick=${setHour} tip=${k=>[hh(k+5)+' · '+(k<NI?'actual':k===NI?'now · estimated':'forecast'),show(vals[k]),rel&&rel(k)]}/><//>
-  ${onClick&&html`<${Tip} t=${on?['Filter is on','Click to clear']:'Show these routes in the table'} place="bottom-start"><${Typography} className="hint" sx=${{fontSize:12,mt:1,color:on?C.pri:C.dim,fontWeight:on?600:400,alignSelf:'flex-start'}}>${on?'✓ Filtering the routes table · click to clear':hint+' ↓'}<//><//>`}<//>`;}
+  ${onClick&&html`<${Tip} t=${on?['Filter is on','Click to clear']:(label==='Network load factor'?'Open the load factor view':'Show these routes in the table')} place="bottom-start"><${Typography} className="hint" sx=${{fontSize:12,mt:1,color:on?C.pri:C.dim,fontWeight:on?600:400,alignSelf:'flex-start'}}>${on?'✓ Filtering the routes table · click to clear':hint+' ↓'}<//><//>`}<//>`;}
 
 /* ---------- load factor grid ---------- */
 function Heat({allM,prevM,hour,setHour,open,selId,st}){
@@ -623,8 +623,8 @@ function App(){
    info:['Overloaded routes','More passengers than places',s.over+' of '+ROUTES.length+' routes'],rel:k=>share(st[k].over,ROUTES.length)+' of routes',filterTip:'Active: Load status = Overloaded, sorted by load factor. Click to clear.'},
   {label:'Movable vehicles',unit:'vehicles',k:'movable',show:v=>String(Math.round(v)),bad:false,click:go('low','load','asc'),on:isOn('low','load'),hint:'Routes under 60% that can give vehicles',
    info:['Movable vehicles','Spare vehicles on quiet routes',share(s.movable,s.veh)+' of the fleet'],rel:k=>share(st[k].movable,st[k].veh)+' of fleet',filterTip:'Active: Load status = Low, sorted by load factor. Click to clear.'},
-  {label:'Network load factor',unit:'demand ÷ capacity',k:'net',show:v=>Math.round(v*100)+'%',bad:null,click:null,on:false,
-   info:['Network load factor','All passengers ÷ all places'],rel:k=>num(st[k].dem)+' pass / '+num(st[k].cap)+' places'}];
+  {label:'Network load factor',unit:'demand ÷ capacity',k:'net',show:v=>Math.round(v*100)+'%',bad:null,click:()=>{setViz('hours');setTimeout(()=>{const el=document.getElementById('routes');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60)},on:false,hint:'Load by route and hour',
+   info:['Network load factor','All passengers ÷ all places','Click to see it by route and hour'],rel:k=>num(st[k].dem)+' pass / '+num(st[k].cap)+' places'}];
  const drawerW=520;
  const filterFields=FILTERS.map(([k,t,opts,lab,multi,none])=>multi?html`<${TextField} key=${k} select size="small" label=${t} value=${f[k]} id=${'f-'+k} fullWidth=${mobile}
    onChange=${e=>{const v=e.target.value;setF({...f,[k]:typeof v==='string'?v.split(','):v})}}
