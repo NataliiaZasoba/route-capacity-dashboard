@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Route capacity user flow</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#141414;color:#eee;font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:28px max(4vw,16px) 48px;max-width:1500px;margin:0 auto}
+h1{font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:0 0 6px}
+h2{font-size:17px;margin:32px 0 10px}
+p{color:#a6a6a6;margin:0 0 4px;max-width:72ch}
+a{color:#9D8CFF}
+.box{background:#1d1d1d;border:1px solid #2f2f2f;border-radius:8px;padding:16px;overflow-x:auto}
+.mermaid{margin:0;min-width:980px;background:none}
+.key{display:flex;flex-wrap:wrap;gap:16px;margin:12px 0 0;font-size:13px;color:#a6a6a6}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid #777}
+ol{color:#cfcfcf;padding-left:20px;max-width:80ch}li{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="band">
+<p><a href="index.html">← Back to the case note</a></p>
+<h1>Route capacity: user flow</h1>
+<p>One main screen and one side panel. Every path ends in the same loop: find the gap, review, decide, check the result.</p>
+
+<h2>Main flow</h2>
+<div class="box"><pre class="mermaid">
+%%{init:{'theme':'dark','themeVariables':{'fontFamily':'Inter, sans-serif','fontSize':'14px','primaryColor':'#242424','primaryTextColor':'#eeeeee','primaryBorderColor':'#6f6f6f','lineColor':'#8a8a8a','clusterBkg':'#1a1a1a','clusterBorder':'#3a3a3a','edgeLabelBackground':'#1d1d1d'}}}%%
+flowchart LR
+  subgraph S1["1 · Main screen"]
+    direction TB
+    H["Hour · Day factors ·<br/>Bridge-closed scenario"]
+    K["KPI cards"]
+    RA["Recommended actions<br/>incl. waiting approval"]
+    G["Load factor grid<br/>routes × hours"]
+    MP["Network map<br/>+ bridge load"]
+    T["Routes table<br/>search + filters"]
+  end
+  H -. "all data updates" .-> G
+  K -- "click: filter" --> T
+  MP -- "click a bridge: filter" --> T
+  RA -- "click a card / Review" --> RV
+  G -- "click a cell" --> D
+  T -- "click a row" --> D
+  MP -- "click a route" --> D
+  subgraph S2["2 · Side panel"]
+    direction TB
+    D["Route details<br/>demand chart, load along<br/>the route, mini map"]
+    RV["Change review<br/>before / after, map,<br/>donor route impact"]
+    Q{"Decision bar<br/>always visible"}
+    D --> Q
+    RV --> Q
+  end
+  Q -- "Apply" --> A
+  Q -- "Schedule" --> P
+  Q -- "Cancel" --> T
+  subgraph S3["3 · Active and planned"]
+    direction TB
+    A["Drivers notified → Moving → Active"]
+    R{"Result after 30 min"}
+    W["Worked"]
+    X["Worse than expected"]
+    U["Undo"]
+    A --> R
+    R --> W
+    R --> X
+    X --> U
+  end
+  subgraph S4["4 · Shift manager, phone"]
+    direction TB
+    P["Needs approval"]
+    AP["Approve: in schedule from Monday"]
+    RJ["Reject"]
+    P --> AP
+    P --> RJ
+  end
+  class X bad
+  class W,AP good
+  class RV,A main
+  classDef bad fill:#3a0d0d,stroke:#ff2d2d,color:#eeeeee
+  classDef good fill:#0f2a1a,stroke:#2fd16b,color:#eeeeee
+  classDef main fill:#241f3d,stroke:#9D8CFF,stroke-width:2px,color:#eeeeee
+</pre></div>
+<div class="key"><span><i style="background:#241f3d;border-color:#9D8CFF"></i>Main step</span><span><i style="background:#3a0d0d;border-color:#ff2d2d"></i>Problem</span><span><i style="background:#0f2a1a;border-color:#2fd16b"></i>Success</span><span>Dotted line: data update, not navigation</span></div>
+
+<h2>Scenario 1 · A normal day</h2>
+<ol>
+ <li>The operator opens the dashboard and sees the KPIs and recommended actions, sorted by impact.</li>
+ <li>They turn on Day factors. The forecast adds today's events, and new "plan ahead" recommendations appear.</li>
+ <li>They open a recommendation and check before / after on the route, the map and the donor route.</li>
+ <li>They press Apply. The change goes to Active and planned: drivers notified, moving, active.</li>
+ <li>After 30 minutes they check the result and undo it if it made things worse.</li>
+</ol>
+
+<h2>Scenario 2 · A bridge is closed</h2>
+<ol>
+ <li>Pivdennyi Bridge closes at 08:10: a red banner, a crossed-out bridge, KPIs jump.</li>
+ <li>Two routes take a detour; two other bridges go over their limit toward the center.</li>
+ <li>Recommendations change to "turn back before the bridge" with a transfer to the metro.</li>
+ <li>The operator applies two or three changes and watches the bridge load go down.</li>
+ <li>When the bridge reopens, one card offers "Return to normal" to undo all emergency changes.</li>
+</ol>
+</div>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';
+mermaid.initialize({startOnLoad:true});
+</script>
+</body>
+</html>
