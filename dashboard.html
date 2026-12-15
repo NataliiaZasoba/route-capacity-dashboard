@@ -239,7 +239,7 @@ const Legend=()=>html`<${Box} sx=${{display:'flex',gap:1.5,flexWrap:'wrap',fontS
 function Bridges({m,pm,onPick,active}){
  const [ref,w]=useW();const W=Math.max(330,w),names=['Pivnichnyi','Patona','Darnytskyi','Pivdennyi'];
  const nameW=88,lx1=nameW+10,laneW=Math.max(90,Math.min(170,W*.3)),lx2=lx1+laneW,rv=Math.max(30,laneW-36),rx1=lx1+(laneW-rv)/2,rx2=rx1+rv;
- const top=24,y0=88,gap=92,H=y0+gap*(names.length-1)+44,Y=i=>y0+i*gap;
+ const top=24,y0=110,gap=92,H=y0+gap*(names.length-1)+68,Y=i=>y0+i*gap;
  const rows=(pm||m).rows,rer=rows.filter(r=>r.note&&r.note.startsWith('Rerouted')),tx=lx2+(rer.length?18+rer.length*10:10);
  const tot={w:0,e:0};names.forEach(n=>{tot.w+=(pm||m).br[n].d.w.pax;tot.e+=(pm||m).br[n].d.e.pax});
  const k=x=>x>=1000?(x/1000).toFixed(1)+'k':String(Math.round(x/10)*10);
