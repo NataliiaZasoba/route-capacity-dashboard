@@ -332,9 +332,9 @@ function DemandChart({id,allM,prevM,hour,setHour}){
 
 /* ---------- map ---------- */
 const RIVERD='M'+RIVER.map(ll=>P(ll).map(v=>v.toFixed(1)).join(' ')).join('L');
-function NetMap({rows,br,hour,focus,fit,big,onOpen,hpx}){
+function NetMap({rows,br,hour,focus,fit,big,onOpen,hpx,crop}){
  const [ref,w]=useW();const fc=hour>NOW,geos=rows.map(r=>({r,g:geoOf(r)})),F=[].concat(focus||[]),isF=x=>F.includes(x);
- let vb=[0,0,1000,986];
+ let vb=crop?[0,70,1000,838]:[0,0,1000,986];
  if(fit){const FT=[].concat(fit),pp=geos.filter(x=>FT.includes(x.r.id)).flatMap(x=>x.g.pts),xs=pp.map(q=>P(q.ll)[0]),ys=pp.map(q=>P(q.ll)[1]);let x0=Math.min(...xs)-110,x1=Math.max(...xs)+110,y0=Math.min(...ys)-70,y1=Math.max(...ys)+70,vw=x1-x0,vh=y1-y0;const A=Math.max(200,w)/(hpx||220);
   if(vw/vh<A){const n=vh*A;x0-=(n-vw)/2;vw=n}else{const n=vw/A;y0-=(n-vh)/2;vh=n}vb=[x0,y0,vw,vh];}
  const u=vb[2]/Math.max(200,w),fs=11*u,mx=g=>Math.max(0,...g.segs.map(q=>q.load));
@@ -345,7 +345,7 @@ function NetMap({rows,br,hour,focus,fit,big,onOpen,hpx}){
    style=${{display:'block',height:fit?(hpx||220):'auto',maxHeight:big?'74vh':'none'}} preserveAspectRatio="xMidYMid meet">
   <rect x=${vb[0]} y=${vb[1]} width=${vb[2]} height=${vb[3]} fill="#181818"/>
   <path d=${RIVERD} fill="none" stroke="#2c2c2c" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-  ${!fit&&html`<text x="30" y=${30+fs} font-size=${fs} fill=${C.mid}>Right bank · center</text><text x="970" y=${30+fs} text-anchor="end" font-size=${fs} fill=${C.mid}>Left bank</text>
+  ${!fit&&html`<text x="30" y=${vb[1]+30+fs} font-size=${fs} fill=${C.mid}>Right bank · center</text><text x="970" y=${vb[1]+30+fs} text-anchor="end" font-size=${fs} fill=${C.mid}>Left bank</text>
    <text x=${P([50.545,30.515])[0]+22} y=${P([50.545,30.515])[1]} font-size=${fs} fill=${C.dim} font-style="italic">Dnipro ↓</text>`}
   ${Object.keys(BRLL).map(n=>{const b=br[n],[x,y]=P(BRLL[n]),col=b.closed||b.over?C.red:'#9a9a9a';
    return html`<${Tip} key=${n} t=${[n+' bridge',b.closed?'Closed':b.veh+' of '+b.limit+' vehicles/h',b.over?'Over the limit':null]}><g>
@@ -713,10 +713,10 @@ function App(){
    ${!mobile&&changesCard}<//><//>
   <//>
   ${mobile&&changesCard}
-  <${Box} sx=${{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',md:'repeat(2,minmax(0,1fr))'},alignItems:'start',gap:{xs:1,md:1.5},mb:{xs:1,md:1.5}}}>
+  <${Box} sx=${{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',md:'repeat(2,minmax(0,1fr))'},alignItems:'stretch',gap:{xs:1,md:1.5},mb:{xs:1,md:1.5}}}>
    <${Card}><${Title} info=${['Network map','Route segments coloured by load','Red circles: long queues']} sub=${hh(hour)+'–'+hh(hour+1)+' · '+KL(hour)+' · schematic, synthetic data'}
      right=${html`<${Tip} t="Open the map full size"><${Button} size="small" variant="outlined" color="inherit" onClick=${()=>setMapOpen(true)} sx=${{minHeight:32}}>⤢ Expand<//><//>`}>Network map<//>
-    <${NetMap} rows=${m.rows} br=${m.br} hour=${hour} onOpen=${open}/><${MapLegend}/><//>
+    <${NetMap} rows=${m.rows} br=${m.br} hour=${hour} onOpen=${open} crop=${true}/><${MapLegend}/><//>
    <${Card}><${Title} info=${['Bridge load','Vehicles per hour on each lane vs its limit']} sub=${hh(hour)+'–'+hh(hour+1)+' · '+KL(hour)+' · click a bridge to filter routes'}>Bridge load<//>
     <${Bridges} m=${m} pm=${prevM?prevM[hour-5]:null} onPick=${b=>{const add=!f.bridge.includes(b);setF(x=>({...x,bridge:add?[...x.bridge,b]:x.bridge.filter(y=>y!==b)}));if(add)setTimeout(()=>{const el=document.getElementById('routes');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60);}} active=${f.bridge}/><//>
   <//>
