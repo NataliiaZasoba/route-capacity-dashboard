@@ -658,7 +658,7 @@ const routesBody=html`   ${mobile?html`<${Box} sx=${{display:'flex',gap:1,mb:1.5
  const vizTabs=html`<${Box} role="tablist" aria-label="View" sx=${{display:'inline-flex',border:'1px solid #444',borderRadius:1,overflow:'hidden'}}>
    ${[['hours','Load factor'],['routes','Routes']].map(([v,t])=>html`<${Button} key=${v} role="tab" aria-selected=${viz===v} size="small" onClick=${()=>setViz(v)}
     sx=${{minHeight:32,borderRadius:0,px:1.75,color:viz===v?C.priT:C.mid,background:viz===v?C.pri:'transparent','&:hover':{background:viz===v?C.pri:'#2a2a2a'}}}>${t}<//>`)}<//>`;
- const checkRow=(id,label,sub,checked,onChange,extra,ind,hot)=>html`<${Box} component="label" key=${id} sx=${{display:'flex',alignItems:'center',gap:.5,py:.25,cursor:'pointer',borderRadius:1,background:hot?C.red+'1a':'transparent',boxShadow:hot?'inset 3px 0 0 '+C.red:'none','&:hover':{background:hot?C.red+'2a':'#242424'}}}>
+ const checkRow=(id,label,sub,checked,onChange,extra,ind,hot)=>html`<${Box} component="label" key=${id} sx=${{display:'flex',alignItems:'center',gap:.5,py:.25,cursor:'pointer',borderRadius:1,background:'transparent',boxShadow:hot?'inset 2px 0 0 '+C.red:'none','&:hover':{background:'#242424'}}}>
    <${Checkbox} size="small" checked=${checked} indeterminate=${!!ind} onChange=${onChange} sx=${{p:.75}} inputProps=${{'aria-label':label}}/>
    <span style=${{flex:1,fontSize:13,fontWeight:600}}>${label}${sub&&html` <span style=${{fontWeight:400,color:C.dim,fontSize:11.5}}>${sub}</span>`}</span>${extra}<//>`;
  const vizCard=html`<${Card} id="routes" sx=${{order:{xs:1,lg:0},display:'flex',flexDirection:'column',scrollMarginTop:'12px'}}>
