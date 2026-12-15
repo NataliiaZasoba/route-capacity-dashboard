@@ -654,8 +654,8 @@ function App(){
    ${m.rows.some(r=>r.note)&&html`<${Typography} sx=${{fontSize:11.5,color:C.dim,mt:1}}>* Route changed by the scenario or by a turn-back change.<//>`}<//>`;
  return html`<${ThemeProvider} theme=${theme}><${CssBaseline}/>
  <${Box} sx=${{mr:lg&&sel?drawerW+'px':0,transition:'margin .2s'}}><div className="wrap">
-  <${Box} sx=${{display:'flex',gap:2,alignItems:'flex-end',flexWrap:'wrap',mb:2}}>
-   <${Box} sx=${{flex:'1 1 100%'}}>
+  <${Box} component="header" sx=${{display:'flex',flexDirection:'column',alignItems:'stretch',gap:1.5,mb:2}}>
+   <${Box} sx=${{order:0}}>
     <${Typography} component="h1" sx=${{fontSize:{xs:22,md:28},fontWeight:700,lineHeight:1.15,letterSpacing:'-.01em'}}>Route capacity and vehicle reallocation<//>
     <${Typography} sx=${{fontSize:12.5,color:C.mid,mt:.5}}>Kyiv public transport · synthetic data · Tue 15 Dec · data from 08:12, 3 min ago<//><//>
    <${Box} sx=${{display:'flex',gap:{xs:3,md:4.5},alignItems:'flex-end',flexWrap:'wrap',flex:'1 1 100%','& .MuiFormControlLabel-root':{m:0,height:28,mr:{xs:0,md:0}}}}>
