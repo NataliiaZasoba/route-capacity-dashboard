@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Route capacity dashboard v1</title>
+<meta name="claude:search" content="The first AI-generated version of a city transit operations dashboard, kept for a before and after comparison. Load factor grid, bridge load bars, routes table and a details panel with a vehicle reallocation proposal. Dark monochrome Material UI design.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+html,body{background:#141414;color:#eeeeee}
+*{box-sizing:border-box;min-width:0}
+body{font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+#boot{padding:40px max(5vw,16px);color:#8a8a8a}
+.wrap{padding-left:max(2.5vw,16px,env(safe-area-inset-left,0px));padding-right:max(2.5vw,16px,env(safe-area-inset-right,0px));padding-block:16px 56px;max-width:1680px;margin:0 auto}
+.hscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.heat{display:grid;gap:2px;min-width:640px}
+.heat button{border:0;font-family:inherit;cursor:pointer;padding:0}
+.hh{background:none;color:#6f6f6f;font-size:11px;height:22px;border-radius:3px}
+.hh.on{color:#111;background:#eeeeee;font-weight:700}
+.rl{background:none;color:#eeeeee;font-size:12px;font-weight:600;text-align:left;display:flex;align-items:baseline;gap:6px;height:26px;padding-left:2px!important;border-radius:3px}
+.rl small{color:#6f6f6f;font-weight:400;font-size:10.5px}
+.rl.on{background:#2a2a2a}
+.cell{height:26px;border-radius:2px;color:#fff;font-size:10.5px!important;font-weight:600;font-variant-numeric:tabular-nums;outline-offset:-2px}
+.cell.cur{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.cell.prev{outline:1.5px dashed #ffffff}
+.cell:focus-visible,.hh:focus-visible,.rl:focus-visible{outline:2px solid #fff}
+.strip{display:grid;grid-template-columns:repeat(19,1fr);gap:1px;height:10px}
+.strip i{border-radius:1px}
+.track{position:relative;height:10px;background:#2a2a2a;border-radius:2px}
+.track>b{position:absolute;inset:0 auto 0 0;border-radius:2px}
+.track>em{position:absolute;top:-4px;bottom:-4px;width:2px;background:#eeeeee}
+.closed{background:repeating-linear-gradient(135deg,#3a1212 0 6px,#231010 6px 12px)!important}
+.lbar{display:inline-block;width:48px;height:6px;background:#2a2a2a;border-radius:1px;vertical-align:middle;margin-right:8px;position:relative;overflow:hidden}
+.lbar>b{position:absolute;inset:0 auto 0 0}
+.lbar>em{position:absolute;top:0;bottom:0;left:66.6%;width:1px;background:#777}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body style="margin:0">
+<div id="root"><div id="boot">Loading the dashboard…</div></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@mui/material@5.15.20/umd/material-ui.production.min.js"></script>
+<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+{
+const boot=document.getElementById('boot');
+if(!window.React||!window.ReactDOM||!window.MaterialUI||!window.htm){boot.textContent='Could not load the UI libraries. Please reload the page.';}
+else{
+const {useState,useMemo,useEffect,useRef}=React;
+const {ThemeProvider,createTheme,CssBaseline,Box,Paper,Typography,Button,Chip,Table,TableHead,TableBody,TableRow,TableCell,TableSortLabel,TableContainer,Drawer,Slider,Switch,FormControlLabel,MenuItem,Snackbar,Alert,Divider,IconButton,TextField,useMediaQuery,Stack}=MaterialUI;
+const html=htm.bind(React.createElement);
+
+/* ---------- tokens ---------- */
+const C={bg:'#141414',panel:'#1d1d1d',panel2:'#242424',line:'#2f2f2f',ink:'#eeeeee',mid:'#a6a6a6',dim:'#6f6f6f',red:'#ff2d2d',green:'#2fd16b'};
+const pad=x=>String(x).padStart(2,'0');
+const hh=h=>pad(h)+':00';
+const hhm=x=>pad(Math.floor(x))+':'+pad(Math.round(x%1*60));
+const pct=x=>x>=9?'—':Math.round(x*100)+'%';
+const num=x=>Math.round(x).toLocaleString('en-US');
+const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const mix=(a,b,t)=>{const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const x=p(a),y=p(b);return'#'+x.map((v,i)=>pad(Math.round(v+(y[i]-v)*t).toString(16))).join('')};
+const heat=l=>l>=9?'#000':l<.6?'#262626':l<=1?mix('#363636','#8e8e8e',(l-.6)/.4):mix('#a3161a','#ff2d2d',Math.min(1,(l-1)/.4));
+
+/* ---------- synthetic data ---------- */
+const HOURS=Array.from({length:19},(_,i)=>i+5);
+const PROF=[.25,.55,.95,1,.75,.5,.45,.45,.5,.55,.65,.8,.95,1,.8,.55,.4,.3,.2];
+const TYPES={bus:'Bus',trolley:'Trolleybus',tram:'Tram',mini:'Minibus'};
+const BR={Pivdennyi:60,Patona:48,Darnytskyi:60,Pivnichnyi:56};
+const RAW=[
+['B-7','bus','Right',null,13,100,1,1500,17,['Lukianivska metro','Kontraktova Sq','Tarasa Shevchenka metro']],
+['B-24','bus','Left',null,14,100,1,700,16,['Darnytsia metro','Livoberezhna metro','Rusanivka']],
+['B-45','bus','Left','Darnytskyi',12,100,1,1150,16.5,['Kharkivska metro','Vyrlytsia','Bortnychi']],
+['B-51','bus','Left','Pivdennyi',10,100,1,1280,16,['Pozniaky metro','Osokorky','Kharkivska metro'],'Darnytskyi'],
+['B-62','bus','Right',null,11,100,1,560,15,['Vokzalna metro','Shuliavska metro','Borshchahivka']],
+['B-118','bus','Left','Pivnichnyi',9,100,1,980,17,['Troieshchyna','Lisova metro','Chernihivska metro']],
+['T-14','trolley','Right',null,12,95,1,1000,16,['Lva Tolstoho Sq','Palats Sportu metro','Demiivska metro']],
+['T-27','trolley','Right',null,9,95,1,480,9.33,['Lukianivska metro','Sviatoshyn metro','Akademmistechko metro']],
+['T-38','trolley','Left','Patona',10,95,1,1250,16,['Livoberezhna metro','Darnytsia Sq','Lisova metro']],
+['T-50','trolley','Left',null,13,95,1,690,15.5,['Chernihivska metro','Lisova metro','Troieshchyna']],
+['Tr-3','tram','Right',null,7,180,1,1350,16,['Kontraktova Sq','Pochaina metro','Mostytskyi']],
+['Tr-8','tram','Left','Patona',8,180,1,1300,15,['Livoberezhna metro','Rusanivka','Lybidska metro']],
+['Tr-12','tram','Right',null,9,180,1,900,16,['Kontraktova Sq','Minska metro','Pushcha-Vodytsia']],
+['M-157','mini','Right',null,15,40,1,330,14,['Vokzalna metro','Demiivska metro','Teremky metro']],
+['M-212','mini','Left',null,20,40,1,440,15,['Lisova metro','Darnytsia metro','Pozniaky metro']],
+['M-439','mini','Left','Darnytskyi',14,40,1,650,16,['Osokorky','Kharkivska metro','Bortnychi']],
+['M-497','mini','Left','Pivdennyi',18,40,1,900,15,['Pozniaky metro','Osokorky','Vydubychi metro'],'Patona']];
+const ROUTES=RAW.map(a=>({id:a[0],type:a[1],bank:a[2],bridge:a[3],veh:a[4],seats:a[5],trips:a[6],peak:a[7],shift:a[8],stops:a[9],reroute:a[10]||null}));
+const SEED=[
+ {id:'s1',kind:'move',from:'B-62',to:'B-7',n:2,start:7,until:10,status:'ended',when:'Mon 14 Dec, 07:35',by:'O. Kravets',expected:1.02,result:1.04},
+ {id:'s2',kind:'move',from:'T-50',to:'T-38',n:2,start:6,until:23,status:'pending',permanent:true,when:'Today 07:50',by:'O. Kravets',expected:.97},
+ {id:'s3',kind:'move',from:'M-212',to:'M-439',n:3,start:17,until:20,status:'ended',when:'Fri 11 Dec, 16:55',by:'You',expected:.94,result:.91}];
+
+function demand(r,h,scen){const i=h-5;let d=r.peak*PROF[i]*(r.bank==='Left'?(h<12?1.06:.94):(h<12?.96:1.04))*(1+.05*Math.sin(i*1.7+hash(r.id)%7));
+ if(scen){if(r.bridge==='Pivdennyi')d*=.8;else if(r.bridge==='Patona'||r.bridge==='Darnytskyi')d*=1.3;else if(r.bank==='Left')d*=1.08;}
+ return Math.round(d/10)*10;}
+const applies=(c,h)=>(c.status==='active'&&h>=c.start&&h<c.until)||c.status==='scheduled';
+function model(h,scen,changes){
+ const rows=ROUTES.map(r=>{
+  let bridge=r.bridge,trips=r.trips,note='';
+  if(scen&&r.bridge==='Pivdennyi'){bridge=r.reroute;trips=.65;note='Rerouted via '+bridge+' bridge';}
+  let veh=(h<6||h>21)?Math.ceil(r.veh*.5):r.veh;
+  for(const c of changes){if(!applies(c,h))continue;
+   if(c.kind==='move'){if(c.to===r.id)veh+=c.n;if(c.from===r.id)veh-=c.n;}
+   if(c.kind==='turn'&&c.to===r.id){bridge=null;trips=+(trips*1.6).toFixed(2);note='Turns back before the bridge, feeds metro';}}
+  veh=Math.max(0,veh);
+  const cap=Math.round(veh*r.seats*trips),dem=demand(r,h,scen),load=cap?dem/cap:9;
+  return {...r,bridge,trips,veh,cap,dem,load,short:Math.max(0,dem-cap),note};});
+ const br={};for(const b in BR)br[b]={name:b,limit:BR[b],veh:0,closed:scen&&b==='Pivdennyi'};
+ rows.forEach(x=>{if(x.bridge)br[x.bridge].veh+=Math.round(x.veh*x.trips*2)});
+ return {h,rows,br};}
+const freeOf=d=>Math.max(0,Math.floor(d.veh-d.dem/(d.seats*d.trips*.85)));
+const status=r=>r.load>1?'over':r.load<.6?'low':'normal';
+function stats(m){let s=0,o=0,mv=0,D=0,K=0;m.rows.forEach(r=>{s+=r.short;if(r.load>1)o++;if(r.load<.6)mv+=freeOf(r);D+=r.dem;K+=r.cap});return {noSeat:s,over:o,movable:mv,net:K?D/K:0};}
+function plan(m,r,h){
+ if(r.short<=0)return {kind:'none'};
+ const b=r.bridge?m.br[r.bridge]:null,need=Math.ceil(r.short/(r.seats*r.trips));
+ const head=b?Math.floor((b.limit-b.veh)/(2*r.trips)):99;
+ const donors=m.rows.filter(d=>d.id!==r.id&&d.type===r.type).map(d=>{
+  const free=freeOf(d),travel=d.bank===r.bank?8+hash(d.id+r.id)%12:31+hash(d.id+r.id)%14;
+  let why='';
+  if(d.load>=.6)why='Load '+pct(d.load)+', needs its vehicles';
+  else if(!free)why='No free vehicles';
+  else if(travel>30)why='Other river bank, '+travel+' min away';
+  else if(d.shift<h+1)why='Driver shifts end '+hhm(d.shift);
+  return {d,free,travel,why};}).sort((a,c)=>(!!a.why-!!c.why)||c.free-a.free);
+ if(b&&head<1)return {kind:'turn',need,b,donors};
+ const ok=donors.filter(x=>!x.why);
+ if(!ok.length)return {kind:'nodonor',need,b,donors};
+ return {kind:'move',need,head,b,donors,ok};}
+const label=c=>c.kind==='move'?`${c.n} vehicle${c.n>1?'s':''}: ${c.from} → ${c.to}`:`${c.to} turns back before the bridge`;
+
+/* ---------- theme ---------- */
+const theme=createTheme({
+ breakpoints:{values:{xs:0,sm:600,md:768,lg:1280,xl:1600}},
+ palette:{mode:'dark',background:{default:C.bg,paper:C.panel},primary:{main:'#f0f0f0',contrastText:'#111'},error:{main:C.red},success:{main:C.green},text:{primary:C.ink,secondary:C.mid},divider:C.line},
+ typography:{fontFamily:'Inter,system-ui,sans-serif',fontSize:13,button:{textTransform:'none',fontWeight:600}},
+ shape:{borderRadius:6},
+ components:{
+  MuiPaper:{styleOverrides:{root:{backgroundImage:'none'},outlined:{borderColor:C.line}}},
+  MuiTableCell:{styleOverrides:{root:{borderColor:C.line,padding:'9px 10px',fontVariantNumeric:'tabular-nums'},head:{color:C.mid,fontWeight:500,fontSize:12,whiteSpace:'nowrap',background:C.panel}}},
+  MuiChip:{styleOverrides:{root:{fontWeight:600,borderRadius:4}}},
+  MuiButton:{defaultProps:{disableElevation:true},styleOverrides:{root:{minHeight:36}}},
+  MuiTooltip:{styleOverrides:{tooltip:{background:'#000',fontSize:12}}}}});
+
+/* ---------- small parts ---------- */
+const Title=({children,sub,right})=>html`<${Box} sx=${{display:'flex',alignItems:'flex-start',gap:1,mb:1.5,flexWrap:'wrap'}}>
+ <${Box} sx=${{flex:1,minWidth:180}}><${Typography} sx=${{fontSize:14,fontWeight:600}}>${children}<//>${sub&&html`<${Typography} sx=${{fontSize:12,color:C.dim,mt:.25}}>${sub}<//>`}<//>${right}<//>`;
+const Card=({children,sx})=>html`<${Paper} variant="outlined" sx=${{p:{xs:1.75,md:2},...sx}}>${children}<//>`;
+
+function Spark({vals,i,alert}){const max=Math.max(...vals)||1,min=Math.min(...vals);const X=k=>k*(190/18),Y=v=>26-22*(v-min)/((max-min)||1);
+ return html`<svg viewBox="0 0 190 28" preserveAspectRatio="none" style=${{width:'100%',height:28,display:'block'}} aria-hidden="true">
+  <path d=${vals.map((v,k)=>(k?'L':'M')+X(k)+' '+Y(v)).join('')} fill="none" stroke="#5a5a5a" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+  <line x1=${X(i)} x2=${X(i)} y1="0" y2="28" stroke=${alert?C.red:C.ink} stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;}
+
+function Kpi({label,unit,v,show,vals,i,delta,bad,onClick,on}){
+ const d=delta==null?null:delta, worse=d!=null&&bad!=null&&(bad?d>0:d<0), better=d!=null&&bad!=null&&(bad?d<0:d>0);
+ return html`<${Paper} variant="outlined" onClick=${onClick} role="button" tabIndex="0" onKeyDown=${e=>e.key==='Enter'&&onClick()}
+  sx=${{p:{xs:1.5,md:2},cursor:'pointer',borderColor:on?C.ink:C.line,transition:'border-color .15s','&:hover':{borderColor:'#555'}}}>
+  <${Typography} sx=${{fontSize:12.5,color:C.mid}}>${label}<//>
+  <${Box} sx=${{display:'flex',alignItems:'baseline',gap:.75,mt:.5,flexWrap:'wrap'}}>
+   <${Typography} sx=${{fontSize:{xs:26,md:32},fontWeight:600,lineHeight:1.1,fontVariantNumeric:'tabular-nums'}}>${show(v)}<//>
+   <${Typography} sx=${{fontSize:12,color:C.dim}}>${unit}<//><//>
+  <${Typography} sx=${{fontSize:12,mt:.5,color:worse?C.red:better?C.green:C.dim,fontVariantNumeric:'tabular-nums'}}>
+   ${d==null?'First hour of service':(d>0?'▲ +':d<0?'▼ −':'')+(d===0?'No change':show(Math.abs(d)))+' vs previous hour'}<//>
+  <${Box} sx=${{mt:1}}><${Spark} vals=${vals} i=${i} alert=${worse}/><//><//>`;}
+
+/* ---------- load factor grid ---------- */
+function Heat({allM,prevM,hour,setHour,open,selId}){
+ return html`<div className="hscroll"><div className="heat" style=${{gridTemplateColumns:'78px repeat(19,minmax(26px,1fr))'}}>
+  <div></div>${HOURS.map(h=>html`<button key=${h} className=${'hh'+(h===hour?' on':'')} onClick=${()=>setHour(h)} aria-label=${'Show '+hh(h)}>${pad(h)}</button>`)}
+  ${ROUTES.map((r,ri)=>html`<${React.Fragment} key=${r.id}>
+   <button className=${'rl'+(r.id===selId?' on':'')} onClick=${()=>open(r.id)}>${r.id}<small>${TYPES[r.type]}</small></button>
+   ${HOURS.map((h,i)=>{const x=allM[i].rows[ri],p=prevM&&prevM[i].rows[ri],ch=p&&Math.abs(p.load-x.load)>.004,l=ch?p.load:x.load;
+    return html`<button key=${h} className=${'cell'+(h===hour?' cur':'')+(ch?' prev':'')} style=${{background:heat(l)}}
+     title=${`${r.id} · ${hh(h)} · load ${pct(x.load)}${ch?' → '+pct(p.load):''} · shortage ${num(x.short)} seats/h`}
+     onClick=${()=>{setHour(h);open(r.id)}}>${l>1&&l<9?Math.round(l*100):''}</button>`})}<//>`)}
+ </div></div>`;}
+const Legend=()=>html`<${Box} sx=${{display:'flex',gap:1.5,flexWrap:'wrap',fontSize:11.5,color:C.mid,alignItems:'center'}}>
+ ${[['#262626','Under 60%: vehicles can move'],['#6a6a6a','60–100%'],[C.red,'Over 100%: passengers without a seat']].map(([c,t])=>html`<span key=${t} style=${{display:'inline-flex',gap:6,alignItems:'center'}}><i style=${{width:12,height:12,background:c,borderRadius:2,display:'inline-block'}}></i>${t}</span>`)}
+ <span style=${{display:'inline-flex',gap:6,alignItems:'center'}}><i style=${{width:12,height:12,outline:'1.5px dashed #fff',outlineOffset:-2,display:'inline-block'}}></i>Preview</span><//>`;
+
+/* ---------- bridges ---------- */
+function Bridges({m,pm,onPick,active}){
+ return html`<${Stack} spacing=${1.75}>${Object.values(m.br).map(b=>{const a=pm?pm.br[b.name]:null,v=a?a.veh:b.veh,over=!b.closed&&v>b.limit,max=Math.max(b.limit*1.3,v);
+  return html`<${Box} key=${b.name} onClick=${()=>onPick(b.name)} sx=${{cursor:'pointer',p:.75,mx:-.75,borderRadius:1,background:active===b.name?C.panel2:'none','&:hover':{background:C.panel2}}}>
+   <${Box} sx=${{display:'flex',justifyContent:'space-between',gap:1,mb:.75,fontSize:13}}>
+    <span style=${{fontWeight:600}}>${b.name}</span>
+    <span style=${{color:b.closed||over?C.red:C.mid,fontVariantNumeric:'tabular-nums',fontWeight:b.closed||over?600:400}}>
+     ${b.closed?'Closed · emergency repair':`${a&&a.veh!==b.veh?b.veh+' → ':''}${v} / ${b.limit} vehicles/h`}</span><//>
+   <div className=${'track'+(b.closed?' closed':'')}>${!b.closed&&html`<b style=${{width:Math.min(100,v/max*100)+'%',background:over?C.red:'#8a8a8a'}}></b>`}<em style=${{left:b.limit/max*100+'%'}}></em></div><//>`})}
+  <${Typography} sx=${{fontSize:11.5,color:C.dim}}>Public transport vehicles per hour, both directions. White mark: limit for the bus lane. Over the limit, more vehicles make the jam worse.<//><//>`;}
+
+/* ---------- changes ---------- */
+function StatusChip({c}){const map={active:['Active until '+hh(c.until),'outlined'],pending:['Waiting approval','outlined'],scheduled:['In schedule from Mon','filled'],undone:['Undone','outlined'],rejected:['Rejected','outlined'],ended:['Ended','outlined']};
+ const [t,v]=map[c.status];return html`<${Chip} size="small" label=${t} variant=${v} sx=${{height:22,fontSize:11,color:c.status==='undone'||c.status==='rejected'?C.dim:C.ink}}/>`;}
+function Result({c}){if(c.result==null)return null;const bad=c.result-c.expected>.04;
+ return html`<${Typography} sx=${{fontSize:12,mt:.5,color:bad?C.red:C.green}}>Result after 30 min: expected ${pct(c.expected)}, real ${pct(c.result)}${bad?' · worse than expected':' · worked'}<//>`;}
+function Changes({changes,act}){
+ const list=changes.filter(c=>c.status!=='ended');
+ if(!list.length)return html`<${Typography} sx=${{fontSize:13,color:C.dim,py:2}}>No changes yet. Pick a red cell and review the suggestion.<//>`;
+ return html`<${Stack} divider=${html`<${Divider}/>`} spacing=${1.25}>${list.map(c=>html`<${Box} key=${c.id}>
+  <${Box} sx=${{display:'flex',gap:1,alignItems:'center',flexWrap:'wrap'}}><${Typography} sx=${{fontSize:13,fontWeight:600,flex:1,minWidth:150}}>${label(c)}<//><${StatusChip} c=${c}/><//>
+  <${Typography} sx=${{fontSize:11.5,color:C.dim,mt:.25}}>${c.when} · ${c.by}${c.expected?' · expected load '+pct(c.expected):''}<//>
+  <${Result} c=${c}/>
+  <${Box} sx=${{display:'flex',gap:1,mt:1,flexWrap:'wrap'}}>
+   ${c.status==='active'&&c.result==null&&html`<${Button} size="small" variant="outlined" color="inherit" onClick=${()=>act('check',c)}>Check result (+30 min)<//>`}
+   ${(c.status==='active'||c.status==='scheduled')&&html`<${Button} size="small" color=${c.result!=null&&c.result-c.expected>.04?'error':'inherit'} variant=${c.result!=null&&c.result-c.expected>.04?'contained':'text'} onClick=${()=>act('undo',c)}>Undo<//>`}
+   ${c.status==='pending'&&html`<${Button} size="small" variant="contained" onClick=${()=>act('approve',c)}>Approve<//><${Button} size="small" color="inherit" onClick=${()=>act('reject',c)}>Reject<//>`}<//><//>`)}<//>`;}
+
+/* ---------- detail chart ---------- */
+function useW(){const ref=useRef(null);const [w,setW]=useState(460);useEffect(()=>{const el=ref.current;if(!el)return;const ro=new ResizeObserver(()=>setW(el.clientWidth||460));ro.observe(el);return()=>ro.disconnect()},[]);return [ref,w];}
+function DemandChart({id,allM,prevM,hour}){
+ const [ref,w]=useW();const H=200,L=42,Rr=8,T=10,B=24,ri=ROUTES.findIndex(r=>r.id===id);
+ const dem=allM.map(m=>m.rows[ri].dem),cap=allM.map(m=>m.rows[ri].cap),pc=prevM?prevM.map(m=>m.rows[ri].cap):null;
+ const max=Math.max(...dem,...cap,...(pc||[]))*1.08||1,step=Math.max(100,Math.ceil(max/3/100)*100);
+ const X=i=>L+i*(w-L-Rr)/18,Y=v=>T+(H-T-B)*(1-v/max),line=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+ const cid='cl'+id.replace(/\W/g,'');
+ const area=line(dem)+cap.slice().reverse().map((v,k)=>'L'+X(18-k).toFixed(1)+' '+Y(v).toFixed(1)).join('')+'Z';
+ const clip='M'+X(0)+' '+T+'L'+X(18)+' '+T+cap.slice().reverse().map((v,k)=>'L'+X(18-k).toFixed(1)+' '+Y(v).toFixed(1)).join('')+'Z';
+ const ticks=[];for(let v=0;v<=max;v+=step)ticks.push(v);
+ return html`<div ref=${ref} style=${{width:'100%'}}><svg width=${w} height=${H} role="img" aria-label="Demand and capacity by hour" style=${{display:'block'}}>
+  <defs><clipPath id=${cid}><path d=${clip}/></clipPath></defs>
+  ${ticks.map(v=>html`<g key=${v}><line x1=${L} x2=${w-Rr} y1=${Y(v)} y2=${Y(v)} stroke="#2a2a2a"/><text x=${L-6} y=${Y(v)+4} text-anchor="end" font-size="11" fill=${C.dim}>${v>=1000?(v/1000)+'k':v}</text></g>`)}
+  ${HOURS.map((h,i)=>i%3===0&&html`<text key=${h} x=${X(i)} y=${H-6} text-anchor="middle" font-size="11" fill=${C.dim}>${pad(h)}</text>`)}
+  <path d=${area} fill=${C.red} fill-opacity=".38" clip-path=${`url(#${cid})`}/>
+  <line x1=${X(hour-5)} x2=${X(hour-5)} y1=${T} y2=${H-B} stroke="#777" stroke-dasharray="2 3"/>
+  <path d=${line(cap)} fill="none" stroke="#8a8a8a" stroke-width="2"/>
+  ${pc&&html`<path d=${line(pc)} fill="none" stroke=${C.green} stroke-width="2" stroke-dasharray="5 4"/>`}
+  <path d=${line(dem)} fill="none" stroke=${C.ink} stroke-width="2"/>
+  <circle cx=${X(hour-5)} cy=${Y(dem[hour-5])} r="3.5" fill=${C.ink}/></svg>
+  <${Box} sx=${{display:'flex',gap:2,flexWrap:'wrap',fontSize:11.5,color:C.mid,mt:.5}}>
+   <span><b style=${{color:C.ink}}>━</b> Demand, passengers/h</span><span><b style=${{color:'#8a8a8a'}}>━</b> Capacity, seats/h</span>
+   ${pc&&html`<span><b style=${{color:C.green}}>┅</b> Capacity after change</span>`}<span><b style=${{color:C.red}}>■</b> Seat shortage</span><//></div>`;}
+
+/* ---------- detail panel ---------- */
+const Row=({k,a,b,good})=>html`<${Box} sx=${{display:'flex',justifyContent:'space-between',gap:2,py:.6,fontSize:13,borderBottom:'1px solid '+C.line}}>
+ <span style=${{color:C.mid}}>${k}</span><span style=${{fontVariantNumeric:'tabular-nums',textAlign:'right'}}>${a}${b!=null&&html` → <b style=${{color:good===true?C.green:good===false?C.red:C.ink}}>${b}</b>`}</span><//>`;
+const Sec=({t,children})=>html`<${Box} sx=${{mt:3}}><${Typography} sx=${{fontSize:12,color:C.mid,fontWeight:600,mb:1}}>${t}<//>${children}<//>`;
+
+function Details({id,allM,hour,scen,changes,setPreview,prevM,onApply,onClose,setHour}){
+ const m=allM[hour-5],r=m.rows.find(x=>x.id===id),p=useMemo(()=>plan(m,r,hour),[m,id,hour]);
+ const [donorId,setDonorId]=useState(null),[n,setN]=useState(1),[until,setUntil]=useState(Math.min(hour+2,23));
+ useEffect(()=>{if(p.kind==='move'){const d=p.ok[0];setDonorId(d.d.id);setN(Math.max(1,Math.min(p.need,d.free,p.head)))}setUntil(Math.min(hour+2,23))},[id,hour,scen,changes.length]);
+ const donor=p.kind==='move'?(p.ok.find(x=>x.d.id===donorId)||p.ok[0]):null;
+ const maxN=donor?Math.max(1,Math.min(donor.free,p.head)):0,nn=Math.min(n,maxN);
+ const change=p.kind==='move'?{kind:'move',from:donor.d.id,to:id,n:nn,start:hour,until,status:'active'}:p.kind==='turn'?{kind:'turn',to:id,start:hour,until,status:'active'}:null;
+ const key=JSON.stringify(change);
+ useEffect(()=>{setPreview(change)},[key]);
+ useEffect(()=>()=>setPreview(null),[]);
+ const pm=change?model(hour,scen,[...changes,change]):null,after=pm&&pm.rows.find(x=>x.id===id),dAfter=pm&&donor&&pm.rows.find(x=>x.id===donor.d.id);
+ const s0=stats(m),s1=pm&&stats(pm),act=changes.find(c=>(c.to===id||c.from===id)&&applies(c,hour));
+ const ppv=x=>x.veh?Math.min(x.dem,x.cap)/x.veh:0;
+ const hist=changes.filter(c=>c.to===id||c.from===id);
+ const vehs=Array.from({length:r.veh},(_,k)=>({no:(r.type==='mini'?'AA ':'#')+(4100+hash(r.id)%700+k*7),end:r.shift-(k%3)*.5}));
+ const turnStop=r.stops.find(s=>s.includes('metro'))||r.stops[0];
+ return html`<${Box} sx=${{pb:6}}>
+  <${Box} sx=${{position:'sticky',top:0,zIndex:2,background:C.panel,borderBottom:'1px solid '+C.line,px:2.5,py:1.75,display:'flex',gap:1.5,alignItems:'center'}}>
+   <${Box} sx=${{flex:1}}>
+    <${Typography} sx=${{fontSize:20,fontWeight:700,lineHeight:1.2}}>Route ${r.id}<//>
+    <${Typography} sx=${{fontSize:12,color:C.mid}}>${TYPES[r.type]} · ${r.bank} bank · ${r.bridge?r.bridge+' bridge':'no bridge'} · ${hh(hour)}–${hh(hour+1)}<//><//>
+   <${Box} sx=${{textAlign:'right'}}><${Typography} sx=${{fontSize:22,fontWeight:700,color:r.load>1?C.red:C.ink,fontVariantNumeric:'tabular-nums'}}>${pct(r.load)}<//><${Typography} sx=${{fontSize:11,color:C.dim}}>load factor<//><//>
+   <${IconButton} onClick=${onClose} aria-label="Close" sx=${{color:C.mid,width:44,height:44}}>✕<//><//>
+  <${Box} sx=${{px:2.5,pt:2}}>
+   ${r.note&&html`<${Alert} severity="warning" variant="outlined" sx=${{mb:2,color:C.ink,borderColor:'#555','& .MuiAlert-icon':{color:C.red}}}>${r.note}<//>`}
+   <${Box} sx=${{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:1,mb:2}}>
+    ${[['Demand',num(r.dem),'passengers/h'],['Capacity',num(r.cap),'seats/h'],['Seat shortage',num(r.short),'seats/h']].map(([a,b,u],k)=>html`<${Box} key=${a} sx=${{background:C.panel2,borderRadius:1,p:1.25}}>
+     <${Typography} sx=${{fontSize:11.5,color:C.mid}}>${a}<//><${Typography} sx=${{fontSize:18,fontWeight:600,color:k===2&&r.short>0?C.red:C.ink,fontVariantNumeric:'tabular-nums'}}>${b}<//><${Typography} sx=${{fontSize:11,color:C.dim}}>${u}<//><//>`)}<//>
+   <${Typography} sx=${{fontSize:12,color:C.mid,fontWeight:600,mb:1}}>Demand and capacity by hour<//>
+   <${DemandChart} id=${id} allM=${allM} prevM=${prevM} hour=${hour}/>
+
+   <${Box} sx=${{mt:3,border:'1px solid '+(p.kind==='none'?C.line:'#4a4a4a'),borderRadius:1.5,p:2,background:C.panel2}}>
+    ${act?html`<${Typography} sx=${{fontWeight:600}}>A change is active on this route<//><${Typography} sx=${{fontSize:13,color:C.mid,mt:.5}}>${label(act)} · until ${hh(act.until)}. See Applied changes.<//>`:
+    p.kind==='none'?html`<${Typography} sx=${{fontWeight:600}}>Enough seats at ${hh(hour)}<//><${Typography} sx=${{fontSize:13,color:C.mid,mt:.5}}>${r.load<.6?`This route can give ${freeOf(r)} vehicle${freeOf(r)===1?'':'s'} to an overloaded route of the same type.`:'No action needed.'}<//>`:
+    p.kind==='nodonor'?html`<${Typography} sx=${{fontWeight:600,color:C.red}}>No vehicles can move now<//><${Typography} sx=${{fontSize:13,color:C.mid,mt:.5}}>No ${TYPES[r.type].toLowerCase()} route with free vehicles on the ${r.bank.toLowerCase()} bank. Ask passengers to use the metro or another route.<//>`:
+    p.kind==='turn'?html`
+     <${Typography} sx=${{fontSize:11.5,color:C.red,fontWeight:600}}>${p.b.name} bridge is over its limit: adding vehicles makes the jam worse<//>
+     <${Typography} sx=${{fontSize:16,fontWeight:700,mt:.75}}>Turn ${r.id} back before the bridge<//>
+     <${Typography} sx=${{fontSize:13,color:C.mid,mt:.25,mb:1.5}}>Vehicles turn at ${turnStop}. Passengers continue by metro. A shorter loop means more trips per hour.<//>
+     <${Row} k=${'Load factor on '+r.id} a=${pct(r.load)} b=${pct(after.load)} good=${after.load<r.load}/>
+     <${Row} k=${p.b.name+' bridge, vehicles/h'} a=${p.b.veh} b=${pm.br[p.b.name].veh} good=${true}/>
+     <${Row} k="Passengers without a seat (network)" a=${num(s0.noSeat)} b=${num(s1.noSeat)} good=${s1.noSeat<s0.noSeat}/>
+     <${Row} k="Transfer to metro" a=${turnStop}/>`:html`
+     <${Typography} sx=${{fontSize:11.5,color:C.mid,fontWeight:600}}>Suggested change<//>
+     <${Typography} sx=${{fontSize:17,fontWeight:700,mt:.5}}>Move ${nn} vehicle${nn>1?'s':''}: route ${donor.d.id} → route ${r.id}<//>
+     <${Box} sx=${{display:'flex',gap:1.5,mt:1.5,mb:1.5,flexWrap:'wrap',alignItems:'center'}}>
+      <${TextField} select size="small" label="From route" value=${donor.d.id} onChange=${e=>setDonorId(e.target.value)} sx=${{minWidth:150}}>
+       ${p.ok.map(x=>html`<${MenuItem} key=${x.d.id} value=${x.d.id}>${x.d.id} · ${x.free} free<//>`)}<//>
+      <${Box} sx=${{display:'flex',alignItems:'center',border:'1px solid #555',borderRadius:1}}>
+       <${IconButton} aria-label="Fewer vehicles" disabled=${nn<=1} onClick=${()=>setN(nn-1)} sx=${{width:40,height:40,color:C.ink}}>−<//>
+       <${Typography} sx=${{width:70,textAlign:'center',fontSize:13,fontWeight:600}}>${nn} vehicle${nn>1?'s':''}<//>
+       <${IconButton} aria-label="More vehicles" disabled=${nn>=maxN} onClick=${()=>setN(nn+1)} sx=${{width:40,height:40,color:C.ink}}>+<//><//><//>
+     ${p.head<Math.min(p.need,donor.free)&&html`<${Typography} sx=${{fontSize:12,color:C.red,mb:1}}>Limited to ${p.head} by ${p.b.name} bridge (${p.b.veh} of ${p.b.limit} vehicles/h)<//>`}
+     <${Row} k=${'Load factor on '+r.id} a=${pct(r.load)} b=${pct(after.load)} good=${after.load<=1}/>
+     <${Row} k=${'Load factor on '+donor.d.id} a=${pct(donor.d.load)} b=${pct(dAfter.load)} good=${dAfter.load<=1}/>
+     <${Row} k="Passengers without a seat (network)" a=${num(s0.noSeat)} b=${num(s1.noSeat)} good=${s1.noSeat<s0.noSeat}/>
+     ${r.bridge&&html`<${Row} k=${r.bridge+' bridge, vehicles/h'} a=${m.br[r.bridge].veh} b=${pm.br[r.bridge].veh+' / '+m.br[r.bridge].limit}/>`}
+     <${Row} k="Empty drive to new route" a=${donor.travel+' min'}/>
+     <${Row} k="Driver shifts end" a=${hhm(donor.d.shift)}/>
+     <${Row} k=${'Passengers per vehicle'+(r.type==='mini'?' (driver revenue)':'')} a=${num(ppv(donor.d))} b=${num(ppv(after))+' (+'+Math.round((ppv(after)/(ppv(donor.d)||1)-1)*100)+'%)'}/>`}
+    ${change&&!act&&html`<${Box} sx=${{display:'flex',gap:1,mt:2,flexWrap:'wrap',alignItems:'center'}}>
+     <${TextField} select size="small" label="Until" value=${until} onChange=${e=>setUntil(+e.target.value)} sx=${{width:110}}>
+      ${HOURS.filter(h=>h>hour).concat(hour>=23?[23]:[]).map(h=>html`<${MenuItem} key=${h} value=${h}>${hh(h)}<//>`)}<//>
+     <${Button} variant="contained" onClick=${()=>onApply(change,false)} sx=${{flex:{xs:'1 1 100%',sm:'0 0 auto'}}}>Apply until ${hh(until)}<//>
+     <${Button} variant="outlined" color="inherit" onClick=${()=>onApply(change,true)}>Add to schedule<//>
+     <${Button} color="inherit" onClick=${onClose}>Cancel<//><//>
+     <${Typography} sx=${{fontSize:11.5,color:C.dim,mt:1}}>Add to schedule: every weekday from Monday, needs the shift manager's approval. Dashed cells on the grid show the preview.<//>`}<//>
+
+   ${p.donors&&html`<${Sec} t=${'Donor routes ('+TYPES[r.type].toLowerCase()+' only)'}>
+    <${TableContainer}><${Table} size="small"><${TableHead}><${TableRow}><${TableCell}>Route<//><${TableCell} align="right">Free<//><${TableCell} align="right">Load<//><${TableCell}>Can move?<//><//><//>
+     <${TableBody}>${p.donors.map(x=>html`<${TableRow} key=${x.d.id} sx=${{opacity:x.why?.5:1}}>
+      <${TableCell} sx=${{fontWeight:600}}>${x.d.id}<//><${TableCell} align="right">${x.free}<//><${TableCell} align="right">${pct(x.d.load)}<//>
+      <${TableCell} sx=${{color:x.why?C.mid:C.green,fontSize:12}}>${x.why||'Yes · '+x.travel+' min away'}<//><//>`)}<//><//><//>
+    <${Typography} sx=${{fontSize:11.5,color:C.dim,mt:1}}>Other types are not listed: a ${TYPES[r.type].toLowerCase()} route needs ${TYPES[r.type].toLowerCase()}es${r.type==='trolley'?' and overhead wires':''}.<//><//>`}
+
+   <${Sec} t="Most crowded stops">${r.stops.map((s,k)=>{const w=Math.round((r.dem/60*[2.4,1.7,1.1][k])*(r.load>1?1:.45));
+    return html`<${Box} key=${s} sx=${{display:'flex',justifyContent:'space-between',py:.6,borderBottom:'1px solid '+C.line,fontSize:13}}><span>${s}</span><span style=${{color:r.load>1&&k===0?C.red:C.mid,fontVariantNumeric:'tabular-nums'}}>~${w} waiting</span><//>`})}<//>
+
+   <${Sec} t=${`Vehicles on route (${r.veh})`}>
+    <${Box} sx=${{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(130px,1fr))',gap:.75}}>${vehs.slice(0,8).map(v=>html`<${Box} key=${v.no} sx=${{background:C.panel2,borderRadius:1,px:1,py:.75,fontSize:12}}>
+     <b>${v.no}</b> <span style=${{color:C.dim}}>${r.seats} seats</span><br/><span style=${{color:v.end<hour+2?C.red:C.mid}}>Shift ends ${hhm(v.end)}</span><//>`)}<//>
+    ${r.veh>8&&html`<${Typography} sx=${{fontSize:12,color:C.dim,mt:.75}}>and ${r.veh-8} more<//>`}<//>
+
+   <${Sec} t="Reallocation history">${hist.length?hist.map(c=>html`<${Box} key=${c.id} sx=${{py:.75,borderBottom:'1px solid '+C.line}}>
+    <${Box} sx=${{display:'flex',gap:1,alignItems:'center',flexWrap:'wrap'}}><${Typography} sx=${{fontSize:13,fontWeight:600,flex:1}}>${label(c)}<//><${StatusChip} c=${c}/><//>
+    <${Typography} sx=${{fontSize:11.5,color:C.dim}}>${c.when} · ${c.by}${c.expected?' · expected '+pct(c.expected):''}${c.result!=null?' · real '+pct(c.result):''}<//><//>`):html`<${Typography} sx=${{fontSize:13,color:C.dim}}>No changes on this route yet.<//>`}<//>
+  <//><//>`;}
+
+/* ---------- routes table / cards ---------- */
+const COLS=[['id','Route'],['type','Type'],['bank','Bank'],['bridge','Bridge'],['veh','Vehicles'],['dem','Demand, pass/h'],['cap','Capacity, seats/h'],['load','Load factor'],['short','Seat shortage, seats/h'],[null,'Suggested action']];
+function suggest(m,r,h,changes){const a=changes.find(c=>(c.to===r.id||c.from===r.id)&&applies(c,h));if(a)return {t:a.status==='scheduled'?'In schedule':'Active until '+hh(a.until),k:'active'};
+ const p=plan(m,r,h);if(p.kind==='move'){const d=p.ok[0];return {t:`+${Math.max(1,Math.min(p.need,d.free,p.head))} from ${d.d.id}`,k:'move'}}
+ if(p.kind==='turn')return {t:`${p.b.name} full · turn back`,k:'turn'};if(p.kind==='nodonor')return {t:'No free vehicles',k:'none'};
+ if(r.load<.6&&freeOf(r))return {t:`Can give ${freeOf(r)}`,k:'give'};return null;}
+const LoadCell=({l})=>html`<span style=${{whiteSpace:'nowrap'}}><span className="lbar"><b style=${{width:Math.min(100,l/1.5*100)+'%',background:l>1?C.red:l<.6?'#555':'#9a9a9a'}}></b><em></em></span><span style=${{color:l>1?C.red:C.ink,fontWeight:l>1?600:400}}>${pct(l)}</span></span>`;
+
+function RoutesTable({rows,m,hour,changes,sort,setSort,open,sel}){
+ return html`<${TableContainer} sx=${{maxWidth:'100%'}}><${Table} size="small" sx=${{minWidth:980}}>
+  <${TableHead}><${TableRow}>${COLS.map(([k,t])=>html`<${TableCell} key=${t} align=${['veh','dem','cap','short'].includes(k)?'right':'left'}>
+   ${k?html`<${TableSortLabel} active=${sort.k===k} direction=${sort.k===k?sort.d:'desc'} onClick=${()=>setSort({k,d:sort.k===k&&sort.d==='desc'?'asc':'desc'})}>${t}<//>`:t}<//>`)}<//><//>
+  <${TableBody}>${rows.map(r=>{const s=suggest(m,r,hour,changes);return html`<${TableRow} key=${r.id} hover selected=${sel===r.id} onClick=${()=>open(r.id)} sx=${{cursor:'pointer'}}>
+   <${TableCell} sx=${{fontWeight:700}}>${r.id}<//><${TableCell}>${TYPES[r.type]}<//><${TableCell}>${r.bank}<//>
+   <${TableCell} sx=${{color:r.bridge&&m.br[r.bridge].veh>m.br[r.bridge].limit?C.red:C.ink}}>${r.bridge||'—'}${r.note?' *':''}<//>
+   <${TableCell} align="right">${r.veh}<//><${TableCell} align="right">${num(r.dem)}<//><${TableCell} align="right">${num(r.cap)}<//>
+   <${TableCell}><${LoadCell} l=${r.load}/><//>
+   <${TableCell} align="right" sx=${{color:r.short?C.red:C.dim,fontWeight:r.short?600:400}}>${r.short?num(r.short):'0'}<//>
+   <${TableCell}>${s&&html`<${Box} sx=${{display:'flex',alignItems:'center',gap:1,justifyContent:'space-between'}}>
+    <span style=${{fontSize:12.5,color:s.k==='give'?C.green:s.k==='turn'||s.k==='none'?C.red:C.ink,whiteSpace:'nowrap'}}>${s.t}</span>
+    ${(s.k==='move'||s.k==='turn')&&html`<${Button} size="small" variant="outlined" color="inherit" sx=${{minHeight:28,py:0}} onClick=${e=>{e.stopPropagation();open(r.id)}}>Review<//>`}<//>`}<//><//>`})}<//><//><//>`;}
+
+function RouteCards({rows,m,allM,hour,changes,open}){
+ return html`<${Stack} spacing=${1}>${rows.map(r=>{const s=suggest(m,r,hour,changes),ri=ROUTES.findIndex(x=>x.id===r.id);
+  return html`<${Paper} key=${r.id} variant="outlined" onClick=${()=>open(r.id)} sx=${{p:1.5,cursor:'pointer'}}>
+   <${Box} sx=${{display:'flex',alignItems:'baseline',gap:1}}>
+    <${Typography} sx=${{fontWeight:700,fontSize:16}}>${r.id}<//><${Typography} sx=${{fontSize:12,color:C.dim,flex:1}}>${TYPES[r.type]} · ${r.bank} · ${r.bridge||'no bridge'}<//>
+    <${Typography} sx=${{fontWeight:700,fontSize:18,color:r.load>1?C.red:C.ink}}>${pct(r.load)}<//><//>
+   <${Typography} sx=${{fontSize:12,color:C.mid,mb:1}}>${num(r.dem)} pass/h · ${num(r.cap)} seats/h${r.short?html` · <b style=${{color:C.red}}>${num(r.short)} without a seat</b>`:''}<//>
+   <div className="strip">${HOURS.map((h,i)=>html`<i key=${h} style=${{background:heat(allM[i].rows[ri].load),outline:h===hour?'1px solid #fff':'none'}}></i>`)}</div>
+   ${s&&html`<${Box} sx=${{display:'flex',alignItems:'center',justifyContent:'space-between',mt:1.25}}>
+    <span style=${{fontSize:13,color:s.k==='give'?C.green:s.k==='turn'||s.k==='none'?C.red:C.ink}}>${s.t}</span>
+    ${(s.k==='move'||s.k==='turn')&&html`<${Button} size="small" variant="contained" sx=${{minHeight:36}}>Review<//>`}<//>`}<//>`})}<//>`;}
+
+/* ---------- app ---------- */
+const FILTERS=[['type','Type',['all',...Object.keys(TYPES)],v=>v==='all'?'All types':TYPES[v]],['bank','River bank',['all','Left','Right'],v=>v==='all'?'Both banks':v+' bank'],
+ ['bridge','Bridge',['all',...Object.keys(BR),'None'],v=>v==='all'?'All bridges':v==='None'?'No bridge':v],['status','Load status',['all','over','normal','low'],v=>({all:'All loads',over:'Overloaded (>100%)',normal:'Normal (60–100%)',low:'Low (<60%)'})[v]]];
+const F0={q:'',type:'all',bank:'all',bridge:'all',status:'all'};
+
+function App(){
+ const mobile=useMediaQuery('(max-width:767.95px)'),lg=useMediaQuery('(min-width:1280px)');
+ const [hour,setHour]=useState(8),[scen,setScen]=useState(false),[changes,setChanges]=useState(SEED);
+ const [sel,setSel]=useState(null),[preview,setPreview]=useState(null),[f,setF]=useState(F0),[sort,setSort]=useState({k:'short',d:'desc'}),[snack,setSnack]=useState(null);
+ const allM=useMemo(()=>HOURS.map(h=>model(h,scen,changes)),[scen,changes]);
+ const prevM=useMemo(()=>preview?HOURS.map(h=>model(h,scen,[...changes,preview])):null,[scen,changes,JSON.stringify(preview)]);
+ const m=allM[hour-5],st=useMemo(()=>allM.map(stats),[allM]),s=st[hour-5],sp=hour>5?st[hour-6]:null;
+ const open=id=>setSel(id);
+ const act=(t,c)=>setChanges(cs=>cs.map(x=>x.id!==c.id?x:t==='undo'?{...x,status:'undone'}:t==='approve'?{...x,status:'scheduled'}:t==='reject'?{...x,status:'rejected'}:{...x,result:+(x.expected+((hash(x.to+x.n+x.from)%9)-2)/100).toFixed(3)}));
+ const apply=(c,perm)=>{const id='c'+Date.now(),after=model(c.start,scen,[...changes,c]).rows.find(x=>x.id===c.to);
+  const nc={...c,id,status:perm?'pending':'active',permanent:perm,when:'Today '+hh(hour),by:'You',expected:+after.load.toFixed(3)};
+  setChanges(cs=>[nc,...cs]);setPreview(null);setSel(null);setSnack(perm?{t:'Sent to the shift manager for approval',id}:{t:label(nc)+', until '+hh(c.until),id});};
+ const rows=useMemo(()=>{const q=f.q.trim().toLowerCase();const out=m.rows.filter(r=>(f.type==='all'||r.type===f.type)&&(f.bank==='all'||r.bank===f.bank)&&(f.bridge==='all'||(f.bridge==='None'?!r.bridge:r.bridge===f.bridge))&&(f.status==='all'||status(r)===f.status)&&(!q||r.id.toLowerCase().includes(q)));
+  const dir=sort.d==='asc'?1:-1;return out.sort((a,b)=>{const x=a[sort.k],y=b[sort.k];return (typeof x==='number'?x-y:String(x||'').localeCompare(String(y||'')))*dir;});},[m,f,sort]);
+ const pending=changes.filter(c=>c.status==='pending');
+ const active=Object.entries(f).filter(([k,v])=>k!=='q'&&v!=='all');
+ const kpis=[
+  {label:'Passengers without a seat',unit:'pass/h',k:'noSeat',show:num,bad:true,click:()=>setF({...F0,status:'over'}),on:f.status==='over'},
+  {label:'Overloaded routes',unit:'of '+ROUTES.length,k:'over',show:v=>String(Math.round(v)),bad:true,click:()=>setF({...F0,status:'over'}),on:f.status==='over'},
+  {label:'Movable vehicles',unit:'vehicles',k:'movable',show:v=>String(Math.round(v)),bad:false,click:()=>setF({...F0,status:'low'}),on:f.status==='low'},
+  {label:'Network load factor',unit:'demand ÷ capacity',k:'net',show:v=>Math.round(v*100)+'%',bad:null,click:()=>setF(F0),on:false}];
+ const drawerW=520;
+ return html`<${ThemeProvider} theme=${theme}><${CssBaseline}/>
+ <${Box} sx=${{mr:lg&&sel?drawerW+'px':0,transition:'margin .2s'}}><div className="wrap">
+  <${Box} sx=${{display:'flex',gap:2,alignItems:'flex-end',flexWrap:'wrap',mb:2}}>
+   <${Box} sx=${{flex:'1 1 320px'}}>
+    <${Typography} component="h1" sx=${{fontSize:{xs:22,md:28},fontWeight:700,lineHeight:1.15,letterSpacing:'-.01em'}}>Route Capacity and Vehicle Reallocation<//>
+    <${Typography} sx=${{fontSize:12.5,color:C.mid,mt:.5}}>Kyiv public transport · synthetic data · Tue 15 Dec · data from 08:12, 3 min ago<//><//>
+   <${Box} sx=${{display:'flex',gap:{xs:1.5,md:3},alignItems:'center',flexWrap:'wrap',flex:{xs:'1 1 100%',md:'0 1 auto'}}}>
+    <${Box} sx=${{flex:'1 1 220px',minWidth:200}}>
+     <${Typography} sx=${{fontSize:12,color:C.mid}}>Hour: <b style=${{color:C.ink}}>${hh(hour)}–${hh(hour+1)}</b>${hour===8?' · now':''}<//>
+     <${Slider} size="small" value=${hour} min=${5} max=${23} step=${1} onChange=${(e,v)=>setHour(v)} valueLabelDisplay="auto" valueLabelFormat=${hh} aria-label="Hour" sx=${{color:C.ink,py:1.5}}/><//>
+    <${FormControlLabel} control=${html`<${Switch} checked=${scen} onChange=${e=>setScen(e.target.checked)} color="error"/>`} label=${html`<span style=${{fontSize:13,fontWeight:600}}>Scenario: Pivdennyi Bridge closed</span>`}/><//><//>
+
+  ${scen&&html`<${Alert} severity="error" variant="filled" sx=${{mb:2,background:'#3a0d0d',color:C.ink,border:'1px solid '+C.red,'& .MuiAlert-icon':{color:C.red}}}>
+   <b>Pivdennyi Bridge closed since 08:10, emergency repair.</b> Routes B-51 and M-497 are rerouted via Darnytskyi and Patona. Passengers moved to routes over those bridges and to the metro.<//>`}
+
+  ${mobile&&pending.length>0&&html`<${Card} sx=${{mb:2,borderColor:'#555'}}><${Title} sub="Schedule changes from the operations lead">Needs your approval (${pending.length})<//>
+   ${pending.map(c=>html`<${Box} key=${c.id} sx=${{mb:1.5}}><${Typography} sx=${{fontWeight:600}}>${label(c)}<//><${Typography} sx=${{fontSize:12,color:C.dim,mb:1}}>Every weekday · ${c.when} · ${c.by} · expected load ${pct(c.expected)}<//>
+    <${Box} sx=${{display:'flex',gap:1}}><${Button} fullWidth variant="contained" size="large" onClick=${()=>act('approve',c)}>Approve<//><${Button} fullWidth variant="outlined" color="inherit" size="large" onClick=${()=>act('reject',c)}>Reject<//><//><//>`)}<//>`}
+
+  <${Box} sx=${{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',lg:'repeat(4,minmax(0,1fr))'},gap:{xs:1,md:1.5},mb:{xs:1,md:1.5}}}>
+   ${kpis.map(k=>html`<${Kpi} key=${k.k} label=${k.label} unit=${k.unit} v=${s[k.k]} show=${k.show} vals=${st.map(x=>x[k.k])} i=${hour-5} delta=${sp?+(s[k.k]-sp[k.k]).toFixed(3):null} bad=${k.bad} onClick=${k.click} on=${k.on}/>`)}<//>
+
+  <${Box} sx=${{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',lg:'minmax(0,2fr) minmax(0,1fr)'},gap:{xs:1,md:1.5},mb:{xs:1,md:1.5}}}>
+   ${!mobile&&html`<${Card} sx=${{gridRow:{lg:'span 2'}}}>
+    <${Title} sub="Each cell: passengers per hour ÷ seats per hour. Click a cell to see the route and the suggested change." right=${html`<${Legend}/>`}>Load factor by route and hour<//>
+    <${Heat} allM=${allM} prevM=${prevM} hour=${hour} setHour=${setHour} open=${open} selId=${sel}/><//>`}
+   <${Card}><${Title} sub=${hh(hour)+'–'+hh(hour+1)+' · click a bridge to filter routes'}>Bridge load<//>
+    <${Bridges} m=${m} pm=${prevM?prevM[hour-5]:null} onPick=${b=>setF(x=>({...x,bridge:x.bridge===b?'all':b}))} active=${f.bridge}/><//>
+   <${Card}><${Title} sub="Changes made today, with their result">Applied changes<//><${Changes} changes=${changes} act=${act}/><//><//>
+
+  <${Card}>
+   <${Title} sub=${`${rows.length} of ${ROUTES.length} routes · ${hh(hour)}–${hh(hour+1)} · sorted by ${COLS.find(c=>c[0]===sort.k)[1].toLowerCase()}`}>Routes<//>
+   <${Box} sx=${{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',md:'1.2fr repeat(4,minmax(0,1fr))'},gap:1,mb:1.5}}>
+    <${TextField} size="small" label="Search route" value=${f.q} onChange=${e=>setF({...f,q:e.target.value})} sx=${{gridColumn:{xs:'1 / -1',md:'auto'}}} inputProps=${{id:'q',style:{fontSize:16}}}/>
+    ${FILTERS.map(([k,t,opts,lab])=>html`<${TextField} key=${k} select size="small" label=${t} value=${f[k]} onChange=${e=>setF({...f,[k]:e.target.value})} id=${'f-'+k}>
+     ${opts.map(o=>html`<${MenuItem} key=${o} value=${o}>${lab(o)}<//>`)}<//>`)}<//>
+   ${active.length>0&&html`<${Box} sx=${{display:'flex',gap:1,flexWrap:'wrap',mb:1.5,alignItems:'center'}}>
+    ${active.map(([k,v])=>html`<${Chip} key=${k} size="small" label=${FILTERS.find(x=>x[0]===k)[3](v)} onDelete=${()=>setF({...f,[k]:'all'})} variant="outlined"/>`)}
+    <${Button} size="small" color="inherit" onClick=${()=>setF(F0)}>Clear all<//><//>`}
+   ${rows.length===0?html`<${Box} sx=${{py:4,textAlign:'center',color:C.dim}}>No routes match these filters. <${Button} size="small" color="inherit" onClick=${()=>setF(F0)}>Clear all<//><//>`:
+    mobile?html`<${RouteCards} rows=${rows} m=${m} allM=${allM} hour=${hour} changes=${changes} open=${open}/>`:
+    html`<${RoutesTable} rows=${rows} m=${m} hour=${hour} changes=${changes} sort=${sort} setSort=${setSort} open=${open} sel=${sel}/>`}
+   ${!mobile&&m.rows.some(r=>r.note)&&html`<${Typography} sx=${{fontSize:11.5,color:C.dim,mt:1}}>* Route changed by the scenario or by a turn-back change.<//>`}<//>
+
+  <${Typography} sx=${{fontSize:11.5,color:C.dim,mt:2}}>Synthetic data. The network shape uses Kyiv's real river banks, bridges and transport types; route numbers, vehicles and passenger counts are invented. Capacity = vehicles × seats × trips per hour. Load factor = demand ÷ capacity.<//>
+ </div><//>
+
+ <${Drawer} anchor="right" open=${!!sel} onClose=${()=>setSel(null)} variant=${lg?'persistent':'temporary'}
+  PaperProps=${{sx:{width:{xs:'100%',md:drawerW},background:C.panel,borderLeft:'1px solid '+C.line}}}>
+  ${sel&&html`<${Details} key=${sel} id=${sel} allM=${allM} hour=${hour} scen=${scen} changes=${changes} setPreview=${setPreview} prevM=${prevM} onApply=${apply} onClose=${()=>setSel(null)} setHour=${setHour}/>`}<//>
+
+ <${Snackbar} open=${!!snack} autoHideDuration=${6000} onClose=${()=>setSnack(null)} anchorOrigin=${{vertical:'bottom',horizontal:'left'}}>
+  ${snack?html`<${Alert} severity="success" variant="filled" sx=${{background:'#0f2a1a',color:C.ink,border:'1px solid '+C.green,'& .MuiAlert-icon':{color:C.green}}}
+   action=${html`<${Button} color="inherit" size="small" onClick=${()=>{act('undo',{id:snack.id});setSnack(null)}}>Undo<//>`}>${snack.t}<//>`:html`<span></span>`}<//>
+ <//>`;}
+
+try{ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);}catch(e){boot.textContent='Error: '+e.message;}
+}
+}
+</script>
+
+</body>
+</html>
