@@ -674,7 +674,7 @@ const routesBody=html`   ${mobile?html`<${Box} sx=${{display:'flex',gap:1,mb:1.5
  const changesCard=html`<${Card} sx=${{flex:'0 0 auto',maxHeight:{lg:'42%'},overflowY:{lg:'auto'}}}><${Title} info=${['Active & planned changes','What runs now, what is planned, and the results']} sub="Today, with the result after 30 min">Active & planned changes<//><${Changes} changes=${changes} act=${act}/><//>`;
  return html`<${ThemeProvider} theme=${theme}><${CssBaseline}/>
  <${Box} sx=${{mr:lg&&sel?drawerW+'px':0,transition:'margin .2s'}}><div className="wrap">
-  <${Box} component="header" sx=${{display:'flex',flexDirection:'column',alignItems:'stretch',gap:3.5,mb:2}}>
+  <${Box} component="header" sx=${{display:'flex',flexDirection:'column',alignItems:'stretch',gap:4.5,mb:2}}>
    <${Box} sx=${{order:0}}>
     <${Typography} component="h1" sx=${{fontSize:{xs:22,md:28},fontWeight:700,lineHeight:1.15,letterSpacing:'-.01em'}}>Route capacity and vehicle reallocation<//>
     <${Typography} sx=${{fontSize:12.5,color:C.mid,mt:.5}}>Kyiv public transport · synthetic data · Tue 15 Dec · data from 08:12, 3 min ago<//><//>
