@@ -681,7 +681,7 @@ const routesBody=html`   ${mobile?html`<${Box} sx=${{display:'flex',gap:1,mb:1.5
    <${Box} sx=${{display:'flex',gap:{xs:3,md:4.5},alignItems:'flex-end',flexWrap:'wrap',flex:'1 1 100%','& .MuiFormControlLabel-root':{m:0,height:28,mr:{xs:0,md:0}}}}>
     <${Box} sx=${{flex:'0 1 420px',minWidth:220}}>
      <${Typography} sx=${{fontSize:12,color:C.mid}}>Hour: <b style=${{color:C.ink}}>${hh(hour)}–${hh(hour+1)}</b> · <span style=${{fontStyle:hour>NOW?'italic':'normal'}}>${KL(hour)}</span>${hour!==NOW?html` · <a href="#" onClick=${e=>{e.preventDefault();setHour(NOW)}} style=${{color:C.pri}}>Go to now</a>`:''}<//>
-     <${Slider} size="small" value=${hour} min=${5} max=${23} step=${1} onChange=${(e,v)=>setHour(v)} valueLabelDisplay="auto" valueLabelFormat=${hh} aria-label="Hour" marks=${[{value:NOW}]} sx=${{color:C.pri,py:1.5}}/><//>
+     <${Slider} size="small" value=${hour} min=${5} max=${23} step=${1} onChange=${(e,v)=>setHour(v)} valueLabelDisplay="auto" valueLabelFormat=${hh} aria-label="Hour" marks=${[{value:NOW}]} sx=${{color:C.pri,pt:1.5,pb:2.5,'@media (pointer: coarse)':{pt:1.5,pb:2.5}}}/><//>
     <${Tip} t=${['Day factors','Adjust the forecast for today: events, weather, calendar']}><${FormControlLabel} control=${html`<${Switch} checked=${fxOn} onChange=${e=>setFxOn(e.target.checked)} color="primary"/>`} label=${html`<span style=${{fontSize:13,fontWeight:600}}>Day factors</span>`}/><//>
     <${FormControlLabel} control=${html`<${Switch} checked=${scen} onChange=${e=>setScen(e.target.checked)} color="error"/>`} label=${html`<span style=${{fontSize:13,fontWeight:600}}>Scenario: Pivdennyi Bridge closed</span>`}/><//><//>
 
