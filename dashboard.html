@@ -418,7 +418,7 @@ function Details({id,allM,hour,scen,changes,setPreview,prevM,onApply,onClose,set
     <${Typography} sx=${{fontSize:12,fontWeight:700,color:C.pri}}>${fixed?'Change review · waiting for your approval':'Change review · recommended by the system'}<//>
     <${Typography} sx=${{fontSize:15,fontWeight:700,mt:.5}}>${review.kind==='move'?`Move ${review.n} vehicle${review.n>1?'s':''}: ${review.from} → ${review.to}`:`Turn ${review.to} back before the bridge`}<//>
     <${Typography} sx=${{fontSize:12.5,color:C.mid,mt:.25}}>${fixed?`Every weekday from Monday · proposed by ${review.by}, ${review.when}`:`${hh(hour)}–${hh(until)} today`} · check the impact below, then decide at the bottom<//><//>`}
-   ${r.note&&html`<${Alert} severity="warning" variant="outlined" sx=${{mb:2,color:C.ink,borderColor:'#555','& .MuiAlert-icon':{color:C.red}}}>${r.note}<//>`}
+   ${r.note&&html`<${Alert} severity="warning" variant="outlined" sx=${{mb:2,color:C.ink,borderColor:'#555','& .MuiAlert-icon':{flexShrink:0,marginRight:'12px',color:C.red}}}>${r.note}<//>`}
    <${Box} sx=${{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:1,mb:2}}>
     ${[['Demand',num(r.dem),'passengers/h',['Demand','Passengers who want to ride']],['Capacity',num(r.cap),'places/h',['Capacity','Sitting + standing places',r.veh+' vehicles × '+r.seats+' places × '+r.trips+' trips']],['Left behind',num(r.short),'passengers/h',r.short?['Left behind (est.)','Can\'t board, wait for the next vehicle','≈ '+Math.round(r.short/Math.max(1,r.veh*r.trips))+' per trip']:['Left behind','Nobody this hour']]].map(([a,b,u,t],k)=>html`<${Tip} key=${a} t=${t}><${Box} sx=${{background:C.panel2,borderRadius:1,p:1.25}}>
      <${Typography} sx=${{fontSize:11.5,color:C.mid}}>${a}<//><${Typography} sx=${{fontSize:18,fontWeight:600,color:k===2&&r.short>0?C.red:C.ink,fontVariantNumeric:'tabular-nums'}}>${b}<//><${Typography} sx=${{fontSize:11,color:C.dim}}>${u}<//><//><//>`)}<//>
@@ -701,7 +701,7 @@ const routesBody=html`   ${mobile?html`<${Box} sx=${{display:'flex',gap:1,mb:1.5
    <${Typography} sx=${{fontSize:12.5,color:C.mid,mr:.5}}>Forecast includes:<//>
    ${FACT.map(x=>{const on=fxSel.includes(x.id);return html`<${Tip} key=${x.id} t=${[x.label,(x.routes?x.routes.join(', '):'All routes')+' · '+hh(x.win[0])+'–'+hh(x.win[1]+1),on?'Click to leave it out':'Click to include']}><${Chip} size="small" label=${x.label} onClick=${()=>setFxSel(a=>on?a.filter(y=>y!==x.id):[...a,x.id])}
     sx=${{height:28,fontWeight:600,border:'1px solid '+(on?C.pri+'88':'#444'),color:on?C.pri:C.dim,background:on?C.pri+'22':'transparent',textDecoration:on?'none':'line-through'}}/><//>`})}<//>`}
-  ${scen&&html`<${Alert} severity="error" variant="filled" sx=${{mb:2,background:'#3a0d0d',color:C.ink,border:'1px solid '+C.red,'& .MuiAlert-icon':{color:C.red}}}>
+  ${scen&&html`<${Alert} severity="error" variant="filled" sx=${{mb:2,background:'#3a0d0d',color:C.ink,border:'1px solid '+C.red,'& .MuiAlert-icon':{flexShrink:0,marginRight:'12px',color:C.red}}}>
    <b>Pivdennyi Bridge closed since 08:10, emergency repair.</b> Routes B-51 and M-497 are rerouted via Darnytskyi and Patona. Passengers moved to routes over those bridges and to the metro.<//>`}
 
   <${Box} sx=${{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',lg:'repeat(4,minmax(0,1fr))'},gap:{xs:1,md:1.5},mb:{xs:1,md:1.5}}}>
@@ -773,7 +773,7 @@ const routesBody=html`   ${mobile?html`<${Box} sx=${{display:'flex',gap:1,mb:1.5
        <${Typography} sx=${{fontSize:12,color:C.mid}}>${q.a.name.replace(' metro','')} → ${q.b.name.replace(' metro','')}<//><//>`):html`<${Typography} sx=${{fontSize:13,color:C.dim}}>No overloaded segments this hour.<//>`})()}<//><//><//><//>
 
  <${Snackbar} open=${!!snack} autoHideDuration=${6000} onClose=${()=>setSnack(null)} anchorOrigin=${{vertical:'bottom',horizontal:'left'}}>
-  ${snack?html`<${Alert} severity="success" variant="filled" sx=${{background:'#0f2a1a',color:C.ink,border:'1px solid '+C.green,'& .MuiAlert-icon':{color:C.green}}}
+  ${snack?html`<${Alert} severity="success" variant="filled" sx=${{background:'#0f2a1a',color:C.ink,border:'1px solid '+C.green,'& .MuiAlert-icon':{flexShrink:0,marginRight:'12px',color:C.green}}}
    action=${snack&&snack.id==null?null:html`<${Button} color="inherit" size="small" onClick=${()=>{if(snack.back)setChanges(cs=>cs.map(x=>x.id===snack.id?{...x,status:snack.back}:x));else act('undo',{id:snack.id});setSnack(null)}}>Undo<//>`}>${snack.t}<//>`:html`<span></span>`}<//>
  <//>`;}
 
