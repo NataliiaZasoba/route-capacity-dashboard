@@ -34,6 +34,13 @@ figcaption{display:flex;gap:8px;align-items:baseline;margin-top:10px;font-size:1
 figcaption b{color:var(--ink)}
 .pill{font-size:12px;font-weight:700;border-radius:4px;padding:2px 8px;background:#2a2a2a;color:var(--mid)}
 .pill.after{background:color-mix(in srgb,var(--pri) 22%,transparent);color:var(--pri)}
+.scen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:720px){.scen{grid-template-columns:1fr}}
+.sc{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;color:var(--ink);text-decoration:none;transition:border-color .15s}
+.sc:hover{border-color:color-mix(in srgb,var(--pri) 60%,transparent)}.sc:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sc .ic{margin-bottom:6px}.sc b{font-size:19px;line-height:1.25}.sc .d{color:#cfcfcf;font-size:15px}
+.sc .inc{font-size:12.5px;font-weight:600;color:var(--pri)}.sc .cta{margin-top:auto;padding-top:6px;font-weight:700;color:var(--pri);font-size:14.5px}
+.snote{color:var(--dim);font-size:13px;margin:10px 0 40px}
 ul.changes{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px}
 @media(max-width:720px){ul.changes{grid-template-columns:1fr}}
 ul.changes li{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -89,6 +96,23 @@ details.more>summary:focus-visible{outline:2px solid #fff;outline-offset:2px;bor
   <figcaption><span class="pill after">After</span><b>Current version, after my direction</b></figcaption>
  </figure>
 </div>
+
+<h3>Scenarios</h3>
+<div class="scen">
+ <a class="sc" href="scenario-1.html">
+  <span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></span>
+  <b>Scenario 1 · A normal day</b>
+  <span class="d">Forecast → recommendation → review → apply → result. Day factors and planning the evening peak.</span>
+  <span class="inc">Includes: ③ Result check · ④ Mobile approval</span>
+  <span class="cta">Walk through →</span></a>
+ <a class="sc" href="scenario-2.html">
+  <span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 15c3-4.5 6-6 9.5-6s6.5 1.5 9.5 6"/><path d="M2.5 18h19M7 18v-4.2M12 18V9M17 18v-4.2"/><path d="M9.5 3.5l5 5M14.5 3.5l-5 5"/></svg></span>
+  <b>Scenario 2 · A bridge is closed</b>
+  <span class="d">Emergency: detours, overloaded bridges, turn-back to the metro, and one-step return to normal.</span>
+  <span class="inc">Includes: ③ Result check · ④ Mobile approval</span>
+  <span class="cta">Walk through →</span></a>
+</div>
+<p class="snote">Each step has a link that opens the dashboard in that exact state.</p>
 
 <h3>What I changed</h3>
 <ul class="changes">
