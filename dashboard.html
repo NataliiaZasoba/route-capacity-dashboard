@@ -255,7 +255,7 @@ function Bridges({m,pm,onPick,active}){
    ${!b.closed&&html`<rect x=${x0} y=${y-6} width=${fw} height="12" rx="2" fill=${col}/><path d=${tip} fill=${col}/>
     <line x1=${tick} x2=${tick} y1=${y-9} y2=${y+9} stroke="#eeeeee" stroke-width="1.5"/>`}
    ${!b.closed&&html`<text x=${tx} y=${y+4} font-size="11" fill=${over?C.red:C.mid} font-weight=${over?600:400} style=${{fontVariantNumeric:'tabular-nums'}}>${dir==='w'?'◀':'▶'} ${vt}/${Math.round(L.lim)} veh · ${k(a?a.d[dir].pax:L.pax)} pass/h</text>`}</g><//>`;};
- return html`<div ref=${ref} style=${{width:'100%'}}>
+ return html`<div ref=${ref} style=${{width:'100%',flex:1,display:'flex',flexDirection:'column'}}>
   <svg width="100%" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label="Dnipro bridges north to south, load by direction" style=${{display:'block',height:'auto'}}>
    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#3a1212"/><rect width="3" height="6" fill=${C.red}/></pattern>
     <marker id="rr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill=${C.red}/></marker></defs>
@@ -277,7 +277,7 @@ function Bridges({m,pm,onPick,active}){
      <path d=${`M${lx2+2} ${y1}C${x} ${y1} ${x} ${y2} ${lx2+3} ${y2}`} fill="none" stroke="transparent" stroke-width="8"/>
      <path d=${`M${lx2+2} ${y1}C${x} ${y1} ${x} ${y2} ${lx2+3} ${y2}`} fill="none" stroke=${C.red} stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#rr)"/></g><//>`}))}
   </svg>
-  <${Typography} sx=${{fontSize:11.5,color:C.dim,mt:1}}>Each bridge has two lanes: ◀ toward the center (right bank), ▶ toward the left bank. Bar: public transport vehicles per hour. White tick: lane limit, lower in the direction where cars jam. Over the tick, more vehicles make the jam worse. ${rer.length?'Red dashed lines: detour from the closed bridge, each lane to the same direction on the new bridge ('+rer.map(r=>r.id+' via '+r.bridge).join(', ')+'). ':''}Hover a bridge to see its routes, click to filter the table.<//></div>`;}
+  <${Typography} sx=${{fontSize:11.5,color:C.dim,mt:'auto',pt:1.5}}>Each bridge has two lanes: ◀ toward the center (right bank), ▶ toward the left bank. Bar: public transport vehicles per hour. White tick: lane limit, lower in the direction where cars jam. Over the tick, more vehicles make the jam worse. ${rer.length?'Red dashed lines: detour from the closed bridge, each lane to the same direction on the new bridge ('+rer.map(r=>r.id+' via '+r.bridge).join(', ')+'). ':''}Hover a bridge to see its routes, click to filter the table.<//></div>`;}
 
 
 /* ---------- changes ---------- */
@@ -717,7 +717,7 @@ function App(){
    <${Card}><${Title} info=${['Network map','Route segments coloured by load','Red circles: long queues']} sub=${hh(hour)+'–'+hh(hour+1)+' · '+KL(hour)+' · schematic, synthetic data'}
      right=${html`<${Tip} t="Open the map full size"><${Button} size="small" variant="outlined" color="inherit" onClick=${()=>setMapOpen(true)} sx=${{minHeight:32}}>⤢ Expand<//><//>`}>Network map<//>
     <${NetMap} rows=${m.rows} br=${m.br} hour=${hour} onOpen=${open} crop=${true}/><${MapLegend}/><//>
-   <${Card}><${Title} info=${['Bridge load','Vehicles per hour on each lane vs its limit']} sub=${hh(hour)+'–'+hh(hour+1)+' · '+KL(hour)+' · click a bridge to filter routes'}>Bridge load<//>
+   <${Card} sx=${{display:'flex',flexDirection:'column'}}><${Title} info=${['Bridge load','Vehicles per hour on each lane vs its limit']} sub=${hh(hour)+'–'+hh(hour+1)+' · '+KL(hour)+' · click a bridge to filter routes'}>Bridge load<//>
     <${Bridges} m=${m} pm=${prevM?prevM[hour-5]:null} onPick=${b=>{const add=!f.bridge.includes(b);setF(x=>({...x,bridge:add?[...x.bridge,b]:x.bridge.filter(y=>y!==b)}));if(add)setTimeout(()=>{const el=document.getElementById('routes');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60);}} active=${f.bridge}/><//>
   <//>
 
